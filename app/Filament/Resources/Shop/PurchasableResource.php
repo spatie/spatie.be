@@ -122,6 +122,7 @@ class PurchasableResource extends Resource
                         Grid::make(2)
                             ->schema([
                                 TextInput::make('discount_percentage')
+                                    ->integer()
                                     ->helperText('The discount percentage to be displayed.')
                                     ->columnStart(1),
                                 TextInput::make('discount_name')

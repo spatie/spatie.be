@@ -38,6 +38,7 @@ class ProductResource extends Resource
                 Grid::make(2)
                     ->schema([
                         TextInput::make('id')
+                            ->integer()
                             ->disabled(),
                         SpatieMediaLibraryFileUpload::make('product_image')
                             ->disk('medialibrary')

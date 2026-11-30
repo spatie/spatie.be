@@ -36,6 +36,7 @@ class ReferrerResource extends Resource
                 Grid::make(2)
                     ->schema([
                         TextInput::make('id')
+                            ->integer()
                             ->disabled(),
                         TextInput::make('uuid')
                             ->disabled(),
@@ -50,6 +51,7 @@ class ReferrerResource extends Resource
                             ->columnStart(1)
                             ->required(),
                         TextInput::make('click_count')
+                            ->integer()
                             ->columnStart(1)
                             ->disabled(),
                         DateTimePicker::make('last_clicked_at')

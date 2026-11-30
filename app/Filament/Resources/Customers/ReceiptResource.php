@@ -34,6 +34,7 @@ class ReceiptResource extends Resource
                 Grid::make(2)
                     ->schema([
                         TextInput::make('id')
+                            ->integer()
                             ->disabled(),
                         Select::make('billable_id')
                             ->relationship(name: 'billable')

@@ -41,6 +41,7 @@ class PurchaseResource extends Resource
                 Grid::make(2)
                     ->schema([
                         TextInput::make('id')
+                            ->integer()
                             ->disabled(),
                         Select::make('user_id')
                             ->relationship(name: 'user')

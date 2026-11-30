@@ -35,6 +35,7 @@ class MemberResource extends Resource
         return $schema
             ->components([
                 TextInput::make('id')
+                    ->integer()
                     ->columnStart(1)
                     ->disabled(),
                 TextInput::make('first_name')

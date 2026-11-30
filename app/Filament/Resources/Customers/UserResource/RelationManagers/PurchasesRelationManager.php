@@ -28,6 +28,7 @@ class PurchasesRelationManager extends RelationManager
         return $schema
             ->components([
                 TextInput::make('id')
+                    ->integer()
                     ->disabled()
                     ->maxLength(255),
                 Select::make('user_id')

@@ -33,6 +33,7 @@ class PlaylistResource extends Resource
         return $schema
             ->components([
                 TextInput::make('id')
+                    ->integer()
                     ->columnStart(1)
                     ->disabled(),
                 TextInput::make('spotify_url')

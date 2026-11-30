@@ -30,6 +30,7 @@ class VideoResource extends Resource
         return $schema
             ->components([
                 TextInput::make('id')
+                    ->integer()
                     ->disabled()
                     ->columnStart(1),
                 TextInput::make('title')

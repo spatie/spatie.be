@@ -37,6 +37,7 @@ class ReleaseResource extends Resource
         return $schema
             ->components([
                 TextInput::make('id')
+                    ->integer()
                     ->columnStart(1)
                     ->disabled(),
                 Select::make('product_id')

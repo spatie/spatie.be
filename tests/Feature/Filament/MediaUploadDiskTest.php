@@ -31,7 +31,8 @@ it('stores uploaded series images on the media library disk', function () {
 
     Livewire::test(EditSeries::class, ['record' => $series->getRouteKey()])
         ->fillForm(['image' => UploadedFile::fake()->image('cover.png')])
-        ->call('save');
+        ->call('save')
+        ->assertHasNoFormErrors();
 
     expect($series->refresh()->getFirstMedia('image')->disk)->toBe('medialibrary');
 });

@@ -39,12 +39,14 @@ class LicenseResource extends Resource
                 Grid::make(2)
                     ->schema([
                         TextInput::make('id')
+                            ->integer()
                             ->disabled(),
                         TextInput::make('key')
                             ->columnStart(1),
                         TextInput::make('domain')
                             ->columnStart(1),
                         TextInput::make('satis_authentication_count')
+                            ->integer()
                             ->columnStart(1)
                             ->disabled(),
                         DateTimePicker::make('expires_at')

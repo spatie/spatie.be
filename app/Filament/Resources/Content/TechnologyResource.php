@@ -36,6 +36,7 @@ class TechnologyResource extends Resource
         return $schema
             ->components([
                 TextInput::make('id')
+                    ->integer()
                     ->columnStart(1)
                     ->disabled(),
                 TextInput::make('name')
