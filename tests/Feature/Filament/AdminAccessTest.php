@@ -67,7 +67,7 @@ it('does not grant staff privileges through a customer profile email change', fu
     $this->getJson('/api/members')->assertUnauthorized();
 });
 
-it('does not promote a preclaimed customer account during a verified Google callback', function (?string $linkedSubject) {
+it('admits an allowlisted Google login without promoting existing customer credentials to staff access', function (?string $linkedSubject) {
     $access = AdminAccess::create(['email' => 'preclaimed@spatie.be', 'google_id' => $linkedSubject]);
     $customer = User::factory()->create(['email' => $access->email, 'github_id' => 12345]);
     Member::factory()->create(['email' => $access->email]);
@@ -79,19 +79,24 @@ it('does not promote a preclaimed customer account during a verified Google call
     Socialite::shouldReceive('user')->once()->andReturn($identity);
 
     $this->get(route('filament.admin.auth.google.callback'))
-        ->assertRedirect(route('filament.admin.auth.login'))
-        ->assertSessionHasErrors('google')->assertSessionMissing('admin_google_login');
+        ->assertRedirect(route('filament.admin.pages.dashboard'))
+        ->assertSessionHasNoErrors();
 
-    $this->assertGuest();
+    $this->assertAuthenticatedAs($customer);
+    $this->get(route('filament.admin.resources.admin-accesses.index'))->assertOk();
     expect($access->fresh()->user_id)->toBeNull();
+    expect($access->fresh()->google_id)->toBe('legitimate-google-subject');
     expect($customer->fresh()->password)->toBe($customer->password);
     expect($customer->fresh()->github_id)->toBe(12345);
     expect($customer->fresh()->isAdmin())->toBeFalse();
     expect($customer->fresh()->isSpatieMember())->toBeFalse();
-    $this->withToken($token->plainTextToken)->getJson('/api/members')->assertUnauthorized();
-})->with([null, 'legitimate-google-subject']);
 
-it('does not replace a bound account after its email changes', function (bool $claimed) {
+    Auth::logout();
+    $this->actingAs($customer)->get('/admin')->assertRedirect(route('filament.admin.auth.login'));
+    $this->withToken($token->plainTextToken)->getJson('/api/members')->assertUnauthorized();
+})->with([null, 'legitimate-google-subject', 'previous-google-subject']);
+
+it('admits an allowlisted Google login after an account email change without transferring staff access', function (bool $claimed) {
     $admin = $this->actingAsAdmin();
     $email = strtolower($admin->email);
     $access = $admin->adminAccess()->sole();
@@ -109,12 +114,40 @@ it('does not replace a bound account after its email changes', function (bool $c
     Socialite::shouldReceive('user')->once()->andReturn($identity);
 
     $this->get(route('filament.admin.auth.google.callback'))
-        ->assertRedirect(route('filament.admin.auth.login'))->assertSessionHasErrors('google');
+        ->assertRedirect(route('filament.admin.pages.dashboard'))->assertSessionHasNoErrors();
 
-    $this->assertGuest();
+    $this->assertAuthenticated();
+    $this->get(route('filament.admin.resources.admin-accesses.index'))->assertOk();
+    expect(Auth::user()->email)->toBe($email);
+    expect(Auth::id())->not->toBe($admin->id);
+    expect(Auth::user()->isAdmin())->toBeFalse();
     expect($access->fresh()->user_id)->toBe($admin->id);
-    expect(User::count())->toBe($claimed ? 2 : 1);
+    expect(User::count())->toBe(2);
 })->with([false, true]);
+
+it('admits a Google account whose email moves to another approved address', function () {
+    $previousUser = $this->actingAsAdmin();
+    $previousAccess = $previousUser->adminAccess()->sole();
+    $this->get(route('filament.admin.resources.admin-accesses.index'))->assertOk();
+    $previousSession = session()->all();
+    $access = AdminAccess::create(['email' => 'renamed@spatie.be']);
+    $identity = (new GoogleUser())->setRaw(['email_verified' => true])->map([
+        'id' => 'test-google-id', 'email' => $access->email, 'name' => 'Renamed Staff',
+    ]);
+    Socialite::shouldReceive('buildProvider')->with(GoogleProvider::class, config('services.google'))->andReturnSelf();
+    Socialite::shouldReceive('user')->once()->andReturn($identity);
+
+    $this->get(route('filament.admin.auth.google.callback'))
+        ->assertRedirect(route('filament.admin.pages.dashboard'))->assertSessionHasNoErrors();
+    $this->get(route('filament.admin.resources.admin-accesses.index'))->assertOk();
+    expect(Auth::user()->email)->toBe('renamed@spatie.be');
+    expect($access->fresh()->google_id)->toBe('test-google-id');
+    expect($previousAccess->fresh()->google_id)->toBeNull();
+    expect($previousAccess->fresh()->user_id)->toBe($previousUser->id);
+
+    $this->actingAs($previousUser)->withSession($previousSession)
+        ->get('/admin')->assertRedirect(route('filament.admin.auth.login'));
+});
 
 it('starts stateful Google OAuth with an account chooser and domain hint', function () {
     config()->set('services.google', [
@@ -152,7 +185,7 @@ it('authenticates only approved verified Google identities and binds the session
     $this->get(route('filament.admin.resources.admin-accesses.index'))->assertOk();
 })->with([false, true]);
 
-it('rejects unapproved, external, unverified and conflicting Google identities without creating accounts', function (string $email, mixed $verified, string $googleId, ?string $approved, ?string $linked) {
+it('rejects unapproved, external and unverified Google identities without creating accounts', function (string $email, mixed $verified, string $googleId, ?string $approved, ?string $linked) {
     if ($approved) {
         AdminAccess::create(['email' => $approved, 'google_id' => $linked]);
     }
@@ -174,7 +207,6 @@ it('rejects unapproved, external, unverified and conflicting Google identities w
     'unverified email' => ['staff@spatie.be', false, 'id', 'staff@spatie.be', null],
     'string false claim' => ['staff@spatie.be', 'false', 'id', 'staff@spatie.be', null],
     'missing subject' => ['staff@spatie.be', true, '', 'staff@spatie.be', null],
-    'different subject' => ['staff@spatie.be', true, 'new-id', 'staff@spatie.be', 'original-id'],
 ]);
 
 it('returns OAuth state failures and cancellation to admin sign-in', function () {
@@ -293,7 +325,7 @@ it('preserves the last administrator and provides an explicit bootstrap command'
     expect(AdminAccess::count())->toBe(1);
 });
 
-it('requires an explicit verified user ID to recover an existing customer account without replacing a binding', function () {
+it('requires an explicit verified user ID to grant existing customer credentials staff access without replacing a binding', function () {
     $user = User::factory()->create(['email' => 'trusted@spatie.be']);
     $other = User::factory()->create();
 

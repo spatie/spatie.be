@@ -61,23 +61,19 @@ class GoogleAdminLoginController
                     throw ValidationException::withMessages(['email' => 'This address does not have admin access. Ask an administrator to add you.']);
                 }
 
-                if ($access->google_id !== null && $access->google_id !== $googleId) {
-                    throw ValidationException::withMessages(['email' => 'This Google account does not match the approved account.']);
-                }
-
-                $user = User::query()->where('email', $email)->first();
-
-                if ($access->user_id !== $user?->id) {
-                    throw ValidationException::withMessages(['email' => 'This address is already linked to a different customer account. Ask an administrator to verify the account before granting access.']);
-                }
-
-                $user ??= User::create([
-                    'email' => $email,
+                $user = User::firstOrCreate(['email' => $email], [
                     'name' => $identity->getName() ?? strstr($email, '@', true),
                     'password' => bcrypt(Str::random(64)),
                 ]);
 
-                $access->update(['user_id' => $user->id, 'google_id' => $googleId]);
+                if ($user->wasRecentlyCreated && $access->user_id === null) {
+                    $access->user_id = $user->id;
+                }
+
+                AdminAccess::query()->where('google_id', $googleId)->whereKeyNot($access->id)->update(['google_id' => null]);
+
+                $access->google_id = $googleId;
+                $access->save();
 
                 return $user;
             });
