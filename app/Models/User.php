@@ -330,6 +330,6 @@ class User extends Authenticatable implements FilamentUser
             return false;
         }
 
-        return $this->adminAccess()->where('email', $email)->where('google_id', $proof['google_id'])->exists();
+        return AdminAccess::query()->where('email', $email)->where('google_id', $proof['google_id'])->exists();
     }
 }
