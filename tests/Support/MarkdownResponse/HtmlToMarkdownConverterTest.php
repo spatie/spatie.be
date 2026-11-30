@@ -7,6 +7,7 @@ it('preserves angle brackets and the content after code when exporting Markdown'
 let paths: Vec<OsString> = Vec::new();
 fn run() -> Result<(), Error> { Ok(()) }
 let html = "<script>alert('example')</script>";
+let markup = "<pre><code class=\"language-X\">…</code></pre>";
 impl HasTranslations for Translations<'_> {
     fn to_array(&self) -> Result<Attributes> { todo!() }
 }
@@ -28,6 +29,13 @@ RUST;
     'Tempest block' => ['<pre data-lang="rust">%s</pre>', ''],
     'standard block' => ['<pre><code class="language-rust">%s</code></pre>', 'rust'],
 ]);
+
+it('preserves literal HTML tags and entities in inline code', function () {
+    $code = '<pre><code class="language-X" data-lang="X">&lt;Example&gt;…</code></pre>';
+
+    expect(app(HtmlToMarkdownConverter::class)->convert('<p>Use <code>'.e($code).'</code>.</p>'))
+        ->toBe("Use `{$code}`.\n");
+});
 
 it('still converts ordinary PHP docs markup without leaking layout tags or scripts', function () {
     $html = <<<'HTML'

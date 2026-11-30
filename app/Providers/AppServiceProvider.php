@@ -13,6 +13,7 @@ use App\Jobs\RandomizeAdsOnGitHubRepositoriesJob;
 use App\Models\HtmlLesson;
 use App\Models\Video;
 use App\Spotlight\Spotlight;
+use App\Support\MarkdownResponse\LeagueDriver;
 use App\Support\Search\CrawlSiteJob;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -81,6 +82,9 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->register(SpotlightServiceProvider::class);
         $this->app->bind(BaseRenderOgImageMiddleware::class, RenderOgImageMiddleware::class);
+        $this->app->singleton('markdown-response.driver.league', fn () => new LeagueDriver(
+            config('markdown-response.driver_options.league.options', []),
+        ));
 
         Model::unguard();
 

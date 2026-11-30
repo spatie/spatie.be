@@ -9,6 +9,8 @@ it('highlights Rust without changing the source or treating strings as code', fu
     $source = <<<'RUST'
 use spatie_crawler::Crawler;
 #[tokio::main]
+#[model(morph = "App\\Models\\Post")]
+#[doc = r#"A quoted "Example""#]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // let crawler = Crawler::new();
     /* outer /* inner */ let untouched = true; */
