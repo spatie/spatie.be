@@ -33,10 +33,9 @@ it('will delete the ad image on disk when an ad is detached from a repository', 
     $this->adImagesDisk->assertMissing($repository->gitHubAdImagePath());
 });
 
-it('updates the legacy bucket and queues a purge after an ad changes', function () {
-    Storage::fake('github_ads_legacy');
+it('updates the canonical image and queues a purge with obsolete legacy configuration', function () {
     Queue::fake();
-    config()->set('services.github_ads.legacy_disk', 'github_ads_legacy');
+    config()->set('services.github_ads.legacy_disk', 'retired-disk');
     config()->set('services.laravel_cloud.cache_purge_token', 'token');
 
     $ad = Ad::factory()->active()->create();
@@ -47,16 +46,13 @@ it('updates the legacy bucket and queues a purge after an ad changes', function 
 
     $ad->update(['image' => 'new-ad.png']);
 
-    expect(Storage::disk('github_ads')->get($repository->gitHubAdImagePath()))->toBe($newImage->get())
-        ->and(Storage::disk('github_ads_legacy')->get($repository->gitHubAdImagePath()))->toBe($newImage->get());
+    expect(Storage::disk('github_ads')->get($repository->gitHubAdImagePath()))->toBe($newImage->get());
 
     Queue::assertPushed(PurgeGitHubAdImageCacheJob::class, fn ($job) => $job->repositoryName === 'laravel-permission' && $job->afterCommit);
 });
 
-it('removes both images and queues a purge when the ad is deleted', function () {
-    Storage::fake('github_ads_legacy');
+it('removes the image and queues a purge when the ad is deleted', function () {
     Queue::fake();
-    config()->set('services.github_ads.legacy_disk', 'github_ads_legacy');
     config()->set('services.laravel_cloud.cache_purge_token', 'token');
     $repository = Repository::factory()->withAd()->create();
     Queue::fake();
@@ -65,7 +61,6 @@ it('removes both images and queues a purge when the ad is deleted', function () 
 
     expect($repository->fresh()->ad_id)->toBeNull();
     Storage::disk('github_ads')->assertMissing($repository->gitHubAdImagePath());
-    Storage::disk('github_ads_legacy')->assertMissing($repository->gitHubAdImagePath());
     Queue::assertPushed(PurgeGitHubAdImageCacheJob::class);
 });
 
