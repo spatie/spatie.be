@@ -13,10 +13,6 @@ return [
         'cache_purge_token' => env('CLOUD_CACHE_PURGE_TOKEN'),
     ],
 
-    'github_ads' => [
-        'legacy_disk' => env('GITHUB_ADS_LEGACY_DISK'),
-    ],
-
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

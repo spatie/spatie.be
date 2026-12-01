@@ -1,5 +1,7 @@
 # GitHub-advertenties op Laravel Cloud
 
+Update 1 december 2026: de oude AWS-bucket `github-ads` bestaat niet meer (`NoSuchBucket`). De sync-actie schrijft en verwijdert daarom alleen op `github_ads`; de legacy-disk en `GITHUB_ADS_LEGACY_DISK` zijn uit de code verwijderd. De vaste `spatie.be/github-ad-image/{repository}.jpg`-URL blijft werken. De beschrijving van de dubbele opslag hieronder is het historische verslag van de uitrol in oktober.
+
 Uitgerold op 22 oktober 2026 via [PR #504](https://github.com/spatie/spatie.be/pull/504). Productie gebruikt de private EU-bucket `spatie-github-ads`. De vaste README-URL is bijvoorbeeld [https://spatie.be/github-ad-image/laravel-permission.jpg](https://spatie.be/github-ad-image/laravel-permission.jpg).
 
 GitHub Camo haalt de volledige afbeelding op via Cloudflare. Een cachehit bereikt Laravel niet. Bij een cachemiss leest de [controller](../../app/Http/Controllers/GitHubAdImageController.php) het repositorybestand uit de private bucket en streamt de bytes met het echte MIME-type. Een `.jpg`-pad kan dus terecht `image/png` teruggeven. De route geeft geen applicatiesessiecookie uit en geeft voor ontbrekende afbeeldingen een niet-cachebare 404 terug.
