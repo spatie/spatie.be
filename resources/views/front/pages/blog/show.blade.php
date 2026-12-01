@@ -11,12 +11,14 @@
         {!! schema()->blogPost($post, $authorMembers) !!}
     @endpush
 
-    @if($post->og_image)
-        <x-og-image :url="$post->og_image" />
-    @else
-        <x-og-image view="og-image.blog-post" :data="[
-            'title' => $post->title,
-        ]" />
+    @if(!request()->routeIs('blog.preview'))
+        @if($post->og_image)
+            <x-og-image :url="$post->og_image" />
+        @else
+            <x-og-image view="og-image.blog-post" :data="[
+                'title' => $post->title,
+            ]" />
+        @endif
     @endif
 
     <article>

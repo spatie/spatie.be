@@ -65,15 +65,34 @@ it('does not queue og images for unknown pages', function () {
 });
 
 it('generates the og image on the queue', function () {
-    Http::fake(['api.cloudflare.com/*' => Http::response('jpeg-bytes')]);
+    Http::fake([
+        'https://spatie.be/*' => Http::response('public preview'),
+        'api.cloudflare.com/*' => Http::response('jpeg-bytes'),
+    ]);
 
     (new GenerateOgImageJob('abc123', 'jpeg'))->handle();
 
-    Http::assertSent(fn ($request) => $request['url'] === 'https://spatie.be/open-source?ogimage=');
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'api.cloudflare.com')
+        && $request['url'] === 'https://spatie.be/open-source?ogimage=');
     Storage::disk('public')->assertExists('og-images/abc123.jpeg');
 
     $this->get('/og-image/abc123.jpeg')->assertOk();
 });
+
+it('does not screenshot previews that redirect or prohibit storage', function (int $status, array $headers) {
+    Http::fake([
+        'https://spatie.be/open-source?ogimage=' => Http::response('private preview', $status, $headers),
+        'api.cloudflare.com/*' => Http::response('jpeg-bytes'),
+    ]);
+
+    (new GenerateOgImageJob('abc123', 'jpeg'))->handle();
+
+    Storage::disk('public')->assertMissing('og-images/abc123.jpeg');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'api.cloudflare.com'));
+})->with([
+    'sign-in redirect' => [302, ['Location' => 'https://spatie.be/admin/login']],
+    'private preview' => [200, ['Cache-Control' => 'private, no-store']],
+]);
 
 it('does not take a screenshot when the og image already exists', function () {
     Http::fake();
@@ -85,7 +104,10 @@ it('does not take a screenshot when the og image already exists', function () {
 });
 
 it('retries the og image later when cloudflare is rate limiting', function () {
-    Http::fake(['api.cloudflare.com/*' => Http::response(cloudflareError(2001, 'Rate limit exceeded'), 429)]);
+    Http::fake([
+        'https://spatie.be/*' => Http::response('public preview'),
+        'api.cloudflare.com/*' => Http::response(cloudflareError(2001, 'Rate limit exceeded'), 429),
+    ]);
 
     $job = (new GenerateOgImageJob('abc123', 'jpeg'))->withFakeQueueInteractions();
 
@@ -96,7 +118,10 @@ it('retries the og image later when cloudflare is rate limiting', function () {
 });
 
 it('retries the og image an hour later when the daily browser time is used up', function () {
-    Http::fake(['api.cloudflare.com/*' => Http::response(cloudflareError(2001, 'Browser time limit exceeded for today'), 429)]);
+    Http::fake([
+        'https://spatie.be/*' => Http::response('public preview'),
+        'api.cloudflare.com/*' => Http::response(cloudflareError(2001, 'Browser time limit exceeded for today'), 429),
+    ]);
 
     $job = (new GenerateOgImageJob('abc123', 'jpeg'))->withFakeQueueInteractions();
 
@@ -106,7 +131,10 @@ it('retries the og image an hour later when the daily browser time is used up', 
 });
 
 it('does not hide other screenshot errors', function () {
-    Http::fake(['api.cloudflare.com/*' => Http::response(cloudflareError(10000, 'Authentication error'), 403)]);
+    Http::fake([
+        'https://spatie.be/*' => Http::response('public preview'),
+        'api.cloudflare.com/*' => Http::response(cloudflareError(10000, 'Authentication error'), 403),
+    ]);
 
     runThrottled((new GenerateOgImageJob('abc123', 'jpeg'))->withFakeQueueInteractions());
 })->throws(CouldNotTakeScreenshot::class, 'Authentication error');

@@ -8,6 +8,7 @@ use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Uri;
 use Spatie\OgImage\OgImage;
@@ -71,6 +72,16 @@ class GenerateOgImageJob implements ShouldQueue, ShouldBeUnique
         $previewUrl = Uri::of($page['url'])->withQuery([
             config('og-image.preview_parameter', 'ogimage') => '',
         ]);
+
+        $previewResponse = Http::withoutRedirecting()->get((string) $previewUrl)->throw();
+
+        if (! $previewResponse->successful()) {
+            return;
+        }
+
+        if (str_contains($previewResponse->header('Cache-Control'), 'no-store')) {
+            return;
+        }
 
         app(OgImageGenerator::class)->generate(
             (string) $previewUrl,
