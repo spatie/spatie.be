@@ -199,6 +199,17 @@ Route::prefix('open-source')->group(function () {
             ->orderByDesc('stars')
             ->get();
 
+        $languages = $allRepositories->pluck('language')->filter()->unique()->sort()->values();
+        $language = $languages->contains(request('language')) ? request('language') : null;
+
+        if ($language) {
+            $allRepositories = $allRepositories->where('language', $language)->values();
+        }
+
+        if ($language === 'Rust') {
+            $allRepositories = $allRepositories->sortBy('name')->values();
+        }
+
         $allRepositoryHaystacks = $allRepositories
             ->map(fn ($repository) => \Illuminate\Support\Str::lower(($repository->name ?? '') . ' ' . ($repository->description ?? '')))
             ->values();
@@ -219,7 +230,7 @@ Route::prefix('open-source')->group(function () {
             })
             ->values();
 
-        return view('front.pages.open-source.packages', compact('allRepositories', 'allRepositoryHaystacks', 'allRepositoryStarsLabels'));
+        return view('front.pages.open-source.packages', compact('allRepositories', 'allRepositoryHaystacks', 'allRepositoryStarsLabels', 'languages', 'language'));
     })->name('open-source.packages');
     Route::get('postcards', [PostcardController::class, 'index'])->name('open-source.postcards');
 });

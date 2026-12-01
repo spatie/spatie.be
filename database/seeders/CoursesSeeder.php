@@ -140,7 +140,7 @@ class CoursesSeeder extends Seeder
 
         $this->createVideoAndLesson([
             "vimeo_id" => "419946519",
-            "description" => "[Our laravel-multitenancy package](https://docs.spatie.be/laravel-multitenancy) can make any Laravel app tenant aware. The philosophy of this package is that it should only provide the bare essentials to enable multitenancy.\n\nIn this video Freek will show how to use the package and how it works under the hood.\n\n## Links\n\n- [laravel-multitenancy docs](https://docs.spatie.be/laravel-multitenancy)\n- [An unopinionated package to make Laravel apps tenant aware](https://freek.dev/1661-an-unopinionated-package-to-make-laravel-apps-tenant-aware)\n- [Mohamed Said's videos on multitenancy](https://www.youtube.com/watch?v=592EgykFOz4)\n- [Tom Schlick's talk on multitenancy at Laracon US 2017](https://www.youtube.com/watch?v=UgWpS4xBiuU)",
+            "description" => "[Our laravel-multitenancy package](https://spatie.be/docs/laravel-multitenancy) can make any Laravel app tenant aware. The philosophy of this package is that it should only provide the bare essentials to enable multitenancy.\n\nIn this video Freek will show how to use the package and how it works under the hood.\n\n## Links\n\n- [laravel-multitenancy docs](https://spatie.be/docs/laravel-multitenancy)\n- [An unopinionated package to make Laravel apps tenant aware](https://freek.dev/1661-an-unopinionated-package-to-make-laravel-apps-tenant-aware)\n- [Mohamed Said's videos on multitenancy](https://www.youtube.com/watch?v=592EgykFOz4)\n- [Tom Schlick's talk on multitenancy at Laracon US 2017](https://www.youtube.com/watch?v=UgWpS4xBiuU)",
             "runtime" => 1396,
             "thumbnail" => "https://i.vimeocdn.com/video/895982614_200x150.jpg?r=pad",
             "series_id" => 1,
@@ -170,7 +170,7 @@ class CoursesSeeder extends Seeder
             "vimeo_id" => "423825543",
             "title" => "laravel-dashboard",
             "slug" => "laravel-dashboard",
-            "description" => "In this video I demonstrate our laravel-dashboard package. It allows you to easily build realtime dashboards. Behind the scenes Livewire is used.\n\n## Links\n\n- [Laravel Dashboard docs](https://docs.spatie.be/laravel-dashboard/v1/introduction/)\n- [Building a realtime dashboard powered by Laravel, Livewire and Tailwind](https://freek.dev/1645-building-a-realtime-dashboard-powered-by-laravel-livewire-and-tailwind-2020-edition)\n- [Livewire](https://laravel-livewire.com)",
+            "description" => "In this video I demonstrate our laravel-dashboard package. It allows you to easily build realtime dashboards. Behind the scenes Livewire is used.\n\n## Links\n\n- [Laravel Dashboard docs](https://spatie.be/docs/laravel-dashboard/v1/introduction/)\n- [Building a realtime dashboard powered by Laravel, Livewire and Tailwind](https://freek.dev/1645-building-a-realtime-dashboard-powered-by-laravel-livewire-and-tailwind-2020-edition)\n- [Livewire](https://laravel-livewire.com)",
             "sort_order" => 2,
             "runtime" => 1479,
             "thumbnail" => "https://i.vimeocdn.com/video/900440479_200x150.jpg?r=pad",
