@@ -93,8 +93,8 @@ class FakeGitHubDocs
         }
 
         return $this->respondWithBranch(
-            Str::between($url, 'https://api.github.com/repos/', '/branches/'),
-            Str::after($url, '/branches/'),
+            Str::between($url, 'https://api.github.com/repos/', '/commits/'),
+            Str::after($url, '/commits/'),
         );
     }
 
@@ -114,7 +114,7 @@ class FakeGitHubDocs
             return Http::response(['message' => 'Branch not found'], 404);
         }
 
-        return Http::response(['name' => $branch, 'commit' => ['sha' => $this->commitPerBranch[$key]]]);
+        return Http::response(['sha' => $this->commitPerBranch[$key]]);
     }
 
     protected function respondWithTree(string $commit): PromiseInterface

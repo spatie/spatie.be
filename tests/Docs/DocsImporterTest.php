@@ -47,10 +47,10 @@ beforeEach(function () {
 it('downloads the docs of every branch with the docs token', function () {
     app(DocsImporter::class)->import($this->repository);
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/branches/main'
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/commits/main'
         && $request->hasHeader('Authorization', 'Bearer docs-token'));
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/branches/v8');
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/commits/v8');
 
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://raw.githubusercontent.com/spatie/laravel-backup/')
         && str_ends_with($request->url(), '/docs/basic-usage/taking-backups.md')

@@ -52,7 +52,7 @@ it('imports the docs of a repository that was never imported', function () {
 
     dispatch(new ImportDocsForRepositoryJob('laravel-backup'));
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/branches/main');
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/commits/main');
 });
 
 it('skips the import when there was no release since the last import', function () {
@@ -74,7 +74,7 @@ it('can be forced to import the docs', function () {
 
     dispatch(new ImportDocsForRepositoryJob('laravel-backup', force: true));
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/branches/main');
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.github.com/repos/spatie/laravel-backup/commits/main');
     expect(app(Docs::class)->getRepository('laravel-backup')->getAlias('v9'))->not->toBeNull();
 });
 

@@ -27,13 +27,13 @@ class GitHubDocsDownloader
     {
         $response = $this->request()
             ->retry(3, 1000, $this->isTransientFailure(...), throw: false)
-            ->get("https://api.github.com/repos/{$repository}/branches/{$branch}");
+            ->get("https://api.github.com/repos/{$repository}/commits/{$branch}");
 
         if ($response->notFound()) {
             return null;
         }
 
-        return $response->throw()->json('commit.sha');
+        return $response->throw()->json('sha');
     }
 
     /**

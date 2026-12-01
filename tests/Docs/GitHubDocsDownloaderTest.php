@@ -1,6 +1,7 @@
 <?php
 
 use App\Docs\GitHubDocsDownloader;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\Docs\Support\FakeGitHubDocs;
@@ -28,3 +29,13 @@ it('yields the files in the docs folder of the latest commit of a branch', funct
 it('returns no commit for a branch that does not exist', function () {
     expect(app(GitHubDocsDownloader::class)->latestCommit('spatie/laravel-backup', 'v1'))->toBeNull();
 });
+
+it('resolves a release tag or pinned SHA to its commit', function (string $ref) {
+    Http::swap(new Factory());
+    Http::fake([
+        "https://api.github.com/repos/spatie/laravel-backup/commits/{$ref}" => Http::response(['sha' => 'fcaec0a485600b5ae55b3a647d905a151978f8a0']),
+        '*' => Http::response(['message' => 'Not Found'], 404),
+    ]);
+
+    expect(app(GitHubDocsDownloader::class)->latestCommit('spatie/laravel-backup', $ref))->toBe('fcaec0a485600b5ae55b3a647d905a151978f8a0');
+})->with(['v1.0.2', 'fcaec0a485600b5ae55b3a647d905a151978f8a0']);
