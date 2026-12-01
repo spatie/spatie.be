@@ -1,5 +1,5 @@
 <x-page
-    title="Laravel, PHP and JavaScript Packages"
+    title="Laravel, PHP, Rust and JavaScript Packages"
     body-class="bg-oss-black text-oss-gray font-medium font-pt antialiased"
     dark
     footerCta
@@ -7,7 +7,7 @@
 >
 
     <x-og-image view="og-image.oss" :data="[
-        'title' => '500+ PHP & Laravel packages and counting',
+        'title' => 'Open source packages for PHP, Laravel, Rust & JavaScript',
         'url' => 'spatie.be/open-source/packages'
     ]" />
 
@@ -40,7 +40,7 @@
     @endpush
 
     <x-slot name="description">
-        Search in our massive list of open source packages for Laravel & JavaScript.
+        Explore our open source packages for Laravel, PHP, Rust and JavaScript. Filter by language to find your next package.
     </x-slot>
 
 
@@ -48,14 +48,28 @@
 
         <x-oss-menu title="Packages">
             <x-slot:subtitle>
-                <span>We've created more than {{ floor(\App\Models\Repository::visible()->count() / 100) * 100 }} packages for Laravel and PHP. These packages have been downloaded a whopping {{ ucfirst(App\Models\Repository::humanReadableDownloadCount()) }} times!</span>
+                <span>We've created packages for Laravel, PHP, Rust and JavaScript. Our PHP packages have been downloaded {{ ucfirst(App\Models\Repository::humanReadableDownloadCount()) }} times on Packagist!</span>
+                <nav aria-label="Filter packages by language" class="flex flex-wrap items-center gap-2 mt-8 text-base">
+                    @foreach (collect(['All'])->merge($languages) as $option)
+                        <a
+                            href="{{ route('open-source.packages', $option === 'All' ? [] : ['language' => $option]) }}#packages"
+                            @if(($language ?? 'All') === $option) aria-current="true" @endif
+                            @class([
+                                'inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-oss-gray',
+                                'bg-oss-gray text-oss-black border-oss-gray' => ($language ?? 'All') === $option,
+                                'border-oss-gray-dark text-oss-gray hover:bg-white/10' => ($language ?? 'All') !== $option,
+                            ])
+                        >{{ $option }}</a>
+                    @endforeach
+                </nav>
                 <a class="mt-10 flex items-center gap-x-6" href="#packages">
                     <svg class="w-12 h-12" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 48 48"><rect width="46" height="46" x="1" y="1" stroke="#A5A4A3" stroke-width="2" rx="23"/><path fill="#EAE8E5" d="m24 29.416.706-.707 6-6 .71-.709L30 20.584l-.707.707L24 26.584l-5.294-5.29-.706-.71L16.584 22l.706.706 6 6 .71.71Z"/></svg>
-                    All packages
+                    {{ $language ? "{$language} packages" : 'All packages' }}
                 </a>
             </x-slot:subtitle>
         </x-oss-menu>
 
+        @unless($language)
         <section class="w-full relative px-7 lg:px-0 max-w-screen-xl mx-auto">
             <x-oss-content class="flex-col-reverse" aside-width="w-full" content-width="w-full" align-items="items-start">
                 <x-slot:aside>
@@ -167,6 +181,8 @@
             </div>
         </section>
 
+        @endunless
+
         <section
             id="packages"
             class="border-t border-oss-gray-extra-dark pt-20 pb-20 w-full relative px-7 lg:px-0 max-w-[1320px] mx-auto"
@@ -180,10 +196,11 @@
             @keydown.window.escape="query = ''"
         >
             <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12">
-                <h2 class="font-druk uppercase font-bold text-[50px] md:text-[96px] leading-[0.9]">All<br>packages</h2>
+                <h2 class="font-druk uppercase font-bold text-[50px] md:text-[96px] leading-[0.9]">{{ $language ?? 'All' }}<br>packages</h2>
                 <div class="md:max-w-md w-full relative">
                     <input
                         type="search"
+                        aria-label="Filter {{ $language ?? 'all' }} packages by name or description"
                         placeholder="Filter packages…"
                         autocomplete="off"
                         x-model="query"
@@ -204,7 +221,12 @@
                     >
                         <div class="flex-1 min-w-0">
                             <div class="leading-normal">
-                                <h3 class="text-base font-semibold text-oss-gray truncate">{{ $repository->name }}</h3>
+                                <div class="flex items-center gap-3">
+                                    <h3 class="text-base font-semibold text-oss-gray truncate">{{ $repository->name }}</h3>
+                                    @if($repository->language)
+                                        <span class="shrink-0 text-xs text-oss-gray-dark">{{ $repository->language }}</span>
+                                    @endif
+                                </div>
                                 @if ($repository->description)
                                     <p class="text-sm text-oss-gray-dark truncate">{{ $repository->description }}</p>
                                 @endif
