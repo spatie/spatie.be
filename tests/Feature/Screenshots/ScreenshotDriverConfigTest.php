@@ -48,6 +48,7 @@ it('renders og images with the configured screenshot driver', function () {
     config()->set('laravel-screenshot.cloudflare', ['api_token' => 'token', 'account_id' => 'account']);
 
     Http::fake([
+        'https://spatie.be/*' => Http::response('public preview'),
         'api.cloudflare.com/*' => Http::response('jpeg-bytes'),
     ]);
 

@@ -4,6 +4,7 @@ use App\Domain\Blog\Models\BlogPost;
 use App\Filament\Resources\Content\BlogPostResource\Pages\CreateBlogPost;
 use App\Filament\Resources\Content\BlogPostResource\Pages\EditBlogPost;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -58,6 +59,27 @@ it('edits Markdown in Filament and publishes, previews and unpublishes without s
     $this->get('/feeds/blog')->assertDontSee('A local draft');
     $this->app['auth']->forgetGuards();
     $this->get(route('blog.preview', $post))->assertRedirect();
+});
+
+it('does not register private blog previews as OG screenshot sources', function () {
+    $this->actingAsAdmin();
+    $post = BlogPost::factory()->create(['published' => false]);
+
+    $this->get(route('blog.preview', $post))->assertOk()
+        ->assertDontSee('data-og-image', false)
+        ->assertDontSee('property="og:image"', false);
+
+    $post->update(['published' => true, 'published_at' => now()->subMinute()]);
+
+    $this->get(route('blog.preview', $post))->assertOk()
+        ->assertDontSee('data-og-image', false)
+        ->assertDontSee('property="og:image"', false);
+
+    $response = $this->get(route('blog.show', $post->slug))->assertOk();
+    preg_match('/data-og-hash="([a-f0-9]+)"/', $response->getContent(), $matches);
+
+    expect($matches)->toHaveCount(2)
+        ->and(Cache::get("og-image:{$matches[1]}")['url'])->toBe(route('blog.show', $post->slug));
 });
 
 it('stores a header on the media disk and serves it with responsive sources', function () {
