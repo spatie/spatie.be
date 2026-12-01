@@ -1,8 +1,11 @@
 <?php
 
 use App\Models\Repository;
+use App\Models\User;
 
 it('lists public Rust packages with Laravel first and links configured documentation', function () {
+    $this->actingAsAdmin();
+
     Repository::withoutEvents(function () {
         foreach ([
             ['name' => 'browsershot-rust', 'language' => 'Rust'],
@@ -19,6 +22,9 @@ it('lists public Rust packages with Laravel first and links configured documenta
     });
 
     $this->get('/open-source/rust')->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+        ->assertHeader('Site-Search-Do-Not-Index', '1')
         ->assertSeeInOrder(['Laravel Rust</h2>', 'laravel-backup-rust', 'laravel-permission-rust', 'Framework-agnostic Rust</h2>', 'browsershot-rust'], false)
         ->assertSee(url('docs/laravel-permission-rust'))
         ->assertSee(url('docs/browsershot-rust'))
@@ -33,3 +39,25 @@ it('lists public Rust packages with Laravel first and links configured documenta
 
     $this->get('/open-source')->assertOk()->assertSee(route('open-source.rust'));
 });
+
+it('hides the Rust page and its navigation from visitors without verified admin access', function (string $visitor) {
+    if ($visitor === 'customer') {
+        $this->actingAs(User::factory()->create(['email' => 'customer@example.com']));
+    }
+
+    if ($visitor === 'staff without an admin grant') {
+        $this->actingAs(User::factory()->create(['email' => 'not-an-admin@spatie.be']));
+    }
+
+    if ($visitor === 'admin without Google verification') {
+        $this->actingAsSpatie();
+    }
+
+    foreach (['/open-source/rust', '/open-source/rust.md', '/open-source/rust?'.config('og-image.preview_parameter').'=1'] as $url) {
+        $this->get($url)->assertNotFound()->assertHeaderMissing('Location');
+    }
+
+    $this->getJson('/open-source/rust')->assertNotFound();
+    $this->get('/open-source')->assertOk()->assertDontSee(route('open-source.rust'));
+    $this->get('/open-source/packages')->assertOk()->assertDontSee(route('open-source.rust'));
+})->with(['guest', 'customer', 'staff without an admin grant', 'admin without Google verification']);

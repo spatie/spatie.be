@@ -46,7 +46,6 @@ it('lists public canonical pages without exposing unpublished content or private
         url('/'),
         route('docs'),
         route('products.index'),
-        route('open-source.rust'),
         route('legal.privacy'),
         route('blog.show', $post->slug),
         route('products.show', $product),
@@ -55,6 +54,7 @@ it('lists public canonical pages without exposing unpublished content or private
         url('/docs/laravel-backup/v9/introduction'),
         url('/docs/laravel-backup/v9/basic-usage/taking-backups'),
     )->not->toContain(
+        route('open-source.rust'),
         route('blog.show', $draft->slug),
         route('blog.show', $future->slug),
         route('blog.show', $deleted->slug),

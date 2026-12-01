@@ -75,9 +75,6 @@
                             <a href="{{ route('open-source.packages') }}" class="sm:px-4 py-2 sm:hover:bg-blue-lightest transition-colors sm:rounded-lg {{ request()->routeIs('open-source.packages') ? 'font-bold' : '' }}">
                                 Packages
                             </a>
-                            <a href="{{ route('open-source.rust') }}" class="sm:px-4 py-2 sm:hover:bg-blue-lightest transition-colors sm:rounded-lg {{ request()->routeIs('open-source.rust') ? 'font-bold' : '' }}">
-                                Rust packages
-                            </a>
                             <a href="{{ route('open-source.postcards') }}" class="sm:px-4 py-2 sm:hover:bg-blue-lightest transition-colors sm:rounded-lg {{ request()->routeIs('open-source.postcards') ? 'font-bold' : '' }}">
                                 Postcards
                             </a>

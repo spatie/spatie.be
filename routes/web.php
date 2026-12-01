@@ -50,6 +50,7 @@ use App\Http\Middleware\EnsureAdminPanelAccess;
 use App\Http\Middleware\ProvideHomepageMarkdownResponse;
 use App\Http\Middleware\ProvideMarkdownLinks;
 use App\Http\Middleware\TopSecretMiddleware;
+use Filament\Facades\Filament;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -180,6 +181,8 @@ Route::prefix('bundles')->group(function () {
 Route::prefix('open-source')->group(function () {
     Route::view('/', 'front.pages.open-source.index')->name('open-source.index');
     Route::get('rust', function () {
+        abort_unless(auth()->user()?->canAccessPanel(Filament::getPanel('admin')), 404, headers: ['Cache-Control' => 'private, no-store']);
+
         $repositories = \App\Models\Repository::visible()
             ->where('language', 'Rust')
             ->orderBy('name')
@@ -192,7 +195,11 @@ Route::prefix('open-source')->group(function () {
 
         $documentationNames = \App\Docs\Docs::configurations()->pluck('name');
 
-        return view('front.pages.open-source.rust', compact('repositoryGroups', 'documentationNames'));
+        return response()->view('front.pages.open-source.rust', compact('repositoryGroups', 'documentationNames'))
+            ->header('Cache-Control', 'private, no-store')
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Site-Search-Do-Not-Index', '1')
+            ->setVary('Cookie', false);
     })->name('open-source.rust');
     Route::get('packages', function () {
         $allRepositories = \App\Models\Repository::visible()
