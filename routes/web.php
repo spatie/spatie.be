@@ -179,6 +179,23 @@ Route::prefix('bundles')->group(function () {
 
 Route::prefix('open-source')->group(function () {
     Route::view('/', 'front.pages.open-source.index')->name('open-source.index');
+    Route::get('rust', function () {
+        $repositories = \App\Models\Repository::visible()
+            ->where('language', 'Rust')
+            ->orderBy('name')
+            ->get();
+
+        $repositoryGroups = collect([
+            'Laravel Rust' => $repositories->filter(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
+            'Framework-agnostic Rust' => $repositories->reject(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
+        ]);
+
+        $blogPost = \App\Domain\Blog\Models\BlogPost::visible()
+            ->where('slug', 'weve-brought-our-packages-to-rust')
+            ->first();
+
+        return view('front.pages.open-source.rust', compact('repositoryGroups', 'blogPost'));
+    })->name('open-source.rust');
     Route::get('packages', function () {
         $allRepositories = \App\Models\Repository::visible()
             ->orderByDesc('stars')
