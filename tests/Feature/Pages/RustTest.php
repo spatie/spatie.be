@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Repository;
+use Symfony\Component\DomCrawler\Crawler;
 
 it('lists public Rust packages with Laravel first and links configured documentation', function () {
     Repository::withoutEvents(function () {
@@ -18,9 +19,12 @@ it('lists public Rust packages with Laravel first and links configured documenta
         }
     });
 
-    $this->get('/open-source/rust')->assertOk()
+    $response = $this->get('/open-source/rust')->assertOk()
         ->assertHeaderMissing('X-Robots-Tag')
         ->assertHeaderMissing('Site-Search-Do-Not-Index')
+        ->assertSee('<title>Laravel Rust | Spatie</title>', false)
+        ->assertSee('<meta property="og:title" content="Laravel Rust"/>', false)
+        ->assertSee("Explore Spatie's Laravel Rust packages and framework-agnostic Rust tools", false)
         ->assertSeeInOrder(['Laravel Rust</h2>', 'laravel-backup-rust', 'laravel-permission-rust', 'Framework-agnostic Rust</h2>', 'browsershot-rust'], false)
         ->assertSee(url('docs/laravel-permission-rust'))
         ->assertSee(url('docs/browsershot-rust'))
@@ -32,6 +36,12 @@ it('lists public Rust packages with Laravel first and links configured documenta
         ->assertDontSee('href="'.url('docs/laravel-permission').'"', false)
         ->assertDontSee('staff-rust')
         ->assertDontSee('hidden-rust');
+
+    $page = new Crawler($response->getContent());
+    expect($page->filter('#header h1')->html())->toBe('Laravel<br>Rust');
+    expect($page->filter('section[aria-labelledby="rust-introduction"] svg, section[aria-labelledby="rust-introduction"] img'))->toHaveCount(0);
+    expect($page->filter('a[href="'.route('open-source.rust').'"]')->each(fn (Crawler $link) => $link->text()))
+        ->toBe(['Laravel Rust', 'Laravel Rust', 'Laravel Rust']);
 
     $this->get('/open-source')->assertOk()->assertSee(route('open-source.rust'));
 });
