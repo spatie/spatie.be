@@ -190,11 +190,9 @@ Route::prefix('open-source')->group(function () {
             'Framework-agnostic Rust' => $repositories->reject(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
         ]);
 
-        $blogPost = \App\Domain\Blog\Models\BlogPost::visible()
-            ->where('slug', 'weve-brought-our-packages-to-rust')
-            ->first();
+        $documentationNames = \App\Docs\Docs::configurations()->pluck('name');
 
-        return view('front.pages.open-source.rust', compact('repositoryGroups', 'blogPost'));
+        return view('front.pages.open-source.rust', compact('repositoryGroups', 'documentationNames'));
     })->name('open-source.rust');
     Route::get('packages', function () {
         $allRepositories = \App\Models\Repository::visible()
