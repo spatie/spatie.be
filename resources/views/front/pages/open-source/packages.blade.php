@@ -1,5 +1,5 @@
 <x-page
-    title="Laravel, PHP, Rust and JavaScript Packages"
+    title="Laravel, PHP, Rust, Go and JavaScript Packages"
     body-class="bg-oss-black text-oss-gray font-medium font-pt antialiased"
     dark
     footerCta
@@ -7,7 +7,7 @@
 >
 
     <x-og-image view="og-image.oss" :data="[
-        'title' => 'Open source packages for PHP, Laravel, Rust & JavaScript',
+        'title' => 'Open source packages for PHP, Laravel, Rust, Go & JavaScript',
         'url' => 'spatie.be/open-source/packages'
     ]" />
 
@@ -40,7 +40,7 @@
     @endpush
 
     <x-slot name="description">
-        Explore our open source packages for Laravel, PHP, Rust and JavaScript. Filter by language to find your next package.
+        Explore our open source packages for Laravel, PHP, Rust, Go and JavaScript. Filter by language to find your next package.
     </x-slot>
 
 
@@ -48,7 +48,7 @@
 
         <x-oss-menu title="Packages">
             <x-slot:subtitle>
-                <span>We've created packages for Laravel, PHP, Rust and JavaScript. Our PHP packages have been downloaded {{ ucfirst(App\Models\Repository::humanReadableDownloadCount()) }} times on Packagist!</span>
+                <span>We've created packages for Laravel, PHP, Rust, Go and JavaScript. Our PHP packages have been downloaded {{ ucfirst(App\Models\Repository::humanReadableDownloadCount()) }} times on Packagist!</span>
                 <nav aria-label="Filter packages by language" class="flex flex-wrap items-center gap-2 mt-8 text-base">
                     @foreach (collect(['All'])->merge($languages) as $option)
                         <a
@@ -209,6 +209,10 @@
                     <svg class="w-5 h-5 right-4 top-1/2 -translate-y-1/2 absolute text-oss-gray-dark" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" d="m19 19-4-4m-4 2a6 6 0 1 1 0-12 6 6 0 0 1 0 12Z"/></svg>
                 </div>
             </div>
+
+            @if($language === 'Go' && $allRepositories->isEmpty())
+                <p class="py-10 text-lg text-oss-gray-dark">Our first Go packages are on their way. <a href="{{ route('open-source.go') }}" class="underline underline-offset-4">Follow the Go ports.</a></p>
+            @endif
 
             <div class="lg:columns-2 lg:gap-x-12 border-t border-oss-gray-extra-dark">
                 @foreach ($allRepositories as $i => $repository)

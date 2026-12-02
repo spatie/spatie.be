@@ -16,7 +16,7 @@ class SitemapController
     {
         $urls = collect([
             'home', 'web-development', 'about', 'products.index', 'open-source.index',
-            'open-source.packages', 'open-source.rust', 'open-source.postcards', 'vacancies.index',
+            'open-source.packages', 'open-source.rust', 'open-source.go', 'open-source.postcards', 'vacancies.index',
             'blog', 'blog.all', 'courses.index', 'docs', 'guidelines', 'newsletter',
             'legal.index', 'legal.privacy', 'legal.disclaimer', 'legal.conditions', 'legal.gdpr',
         ])->map(fn (string $name) => route($name));

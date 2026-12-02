@@ -194,19 +194,34 @@ Route::prefix('open-source')->group(function () {
 
         return view('front.pages.open-source.rust', compact('repositoryGroups', 'documentationNames'));
     })->name('open-source.rust');
+    Route::get('go', function () {
+        $repositories = \App\Models\Repository::visible()
+            ->where('language', 'Go')
+            ->orderBy('name')
+            ->get();
+
+        $repositoryGroups = collect([
+            'Laravel Go' => $repositories->filter(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
+            'Framework-agnostic Go' => $repositories->reject(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
+        ]);
+
+        $documentationNames = \App\Docs\Docs::configurations()->pluck('name');
+
+        return view('front.pages.open-source.go', compact('repositoryGroups', 'documentationNames'));
+    })->name('open-source.go');
     Route::get('packages', function () {
         $allRepositories = \App\Models\Repository::visible()
             ->orderByDesc('stars')
             ->get();
 
-        $languages = $allRepositories->pluck('language')->filter()->unique()->sort()->values();
+        $languages = $allRepositories->pluck('language')->push('Go')->filter()->unique()->sort()->values();
         $language = $languages->contains(request('language')) ? request('language') : null;
 
         if ($language) {
             $allRepositories = $allRepositories->where('language', $language)->values();
         }
 
-        if ($language === 'Rust') {
+        if (in_array($language, ['Rust', 'Go'], true)) {
             $allRepositories = $allRepositories->sortBy('name')->values();
         }
 
