@@ -46,6 +46,7 @@ it('lists public canonical pages without exposing unpublished content or private
         url('/'),
         route('docs'),
         route('open-source.rust'),
+        route('open-source.go'),
         route('products.index'),
         route('legal.privacy'),
         route('blog.show', $post->slug),
