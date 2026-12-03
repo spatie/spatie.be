@@ -11,6 +11,7 @@ use App\Docs\Highlighting\GoLanguage;
 use App\Docs\Highlighting\JsxLanguage;
 use App\Docs\Highlighting\RustLanguage;
 use App\Models\Repository;
+use App\Support\CommonMark\DocsAlertExtension;
 use App\Support\CommonMark\DocsLinkPrefixExtension;
 use App\Support\CommonMark\ImageRenderer;
 use App\Support\CommonMark\InlineCodeRenderer;
@@ -223,6 +224,7 @@ class DocsController
             ->highlightCode(false)
             ->addExtension(new TableExtension())
             ->addExtension(new HeadingPermalinkExtension())
+            ->addExtension(new DocsAlertExtension())
             ->addExtension(new DocsLinkPrefixExtension())
             ->addExtension(new WireNavigateExtension())
             ->addInlineRenderer(Image::class, new ImageRenderer())
@@ -237,6 +239,8 @@ class DocsController
                 'wire_navigate' => [
                     'paths' => ['docs'],
                 ],
+                // Extensions are not included in the Markdown renderer's cache key.
+                'docs_alerts' => true,
             ])->toHtml($contents);
     }
 
