@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Ad;
 use App\Models\Repository;
 use Illuminate\Support\Facades\Storage;
 use Tests\Docs\Support\FakeGitHubDocs;
@@ -34,6 +35,32 @@ it('registers and updates public Go packages whose docs can be imported and read
     $this->get('/open-source/packages?language=Go')->assertOk()->assertSee('temporary-directory-go');
     $this->get('/docs/temporary-directory-go/v1/introduction')->assertOk()->assertSee('Create a temporary directory.');
     $this->get('/docs/temporary-directory-go/v1/basic-usage/taking-backups')->assertOk()->assertSee('Run the backup command.');
+});
+
+it('serves an active ad immediately after registration and preserves it on updates', function () {
+    Storage::fake('github_ads');
+    Ad::factory()->inactive()->create();
+    $ad = Ad::factory()->active()->create();
+    $arguments = [
+        'name' => 'period-go',
+        'description' => 'Compare periods in Go',
+        '--language' => 'Go',
+    ];
+
+    $this->artisan('docs:register-public', $arguments)->assertSuccessful();
+
+    $this->get('/github-ad-image/period-go.jpg')
+        ->assertOk()
+        ->assertStreamedContent(Storage::disk('github_ads')->get($ad->image));
+
+    $ad->update(['active' => false]);
+    Ad::factory()->active()->create();
+    $this->artisan('docs:register-public', $arguments)->assertSuccessful();
+
+    expect(Repository::where('name', 'period-go')->sole()->ad_id)->toBe($ad->id);
+    $this->get('/github-ad-image/period-go.jpg')
+        ->assertOk()
+        ->assertStreamedContent(Storage::disk('github_ads')->get($ad->image));
 });
 
 it('does not expose an existing restricted repository through public registration', function () {

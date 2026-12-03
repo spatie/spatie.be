@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Ad;
 use App\Models\Repository;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
@@ -37,6 +38,12 @@ class RegisterPublicDocsRepositoryCommand extends Command
                 $this->error('This repository is restricted. Change its visibility in the admin panel before registering public docs.');
 
                 return self::FAILURE;
+            }
+        }
+
+        if (! $repository->ad_id) {
+            if ($repository->ad_should_be_randomized) {
+                $repository->ad()->associate(Ad::active()->inRandomOrder()->first());
             }
         }
 
