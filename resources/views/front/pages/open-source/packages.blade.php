@@ -209,7 +209,7 @@
                 </div>
             </div>
 
-            <nav aria-label="Filter packages by language" class="flex flex-wrap items-center gap-x-1.5 gap-y-3 mb-8 text-sm">
+            <nav aria-label="Filter packages by language" class="flex flex-wrap items-center gap-3 mb-8 text-sm">
                 @foreach (collect(['All'])->merge($languages) as $option)
                     <a
                         href="{{ route('open-source.packages', $option === 'All' ? [] : ['language' => $option]) }}#packages"
