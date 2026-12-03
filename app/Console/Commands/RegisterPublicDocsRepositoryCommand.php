@@ -41,8 +41,10 @@ class RegisterPublicDocsRepositoryCommand extends Command
             }
         }
 
-        if (! $repository->ad_id && $repository->ad_should_be_randomized) {
-            $repository->ad()->associate(Ad::active()->inRandomOrder()->first());
+        if (! $repository->ad_id) {
+            if ($repository->ad_should_be_randomized) {
+                $repository->ad()->associate(Ad::active()->inRandomOrder()->first());
+            }
         }
 
         $repository->fill([
