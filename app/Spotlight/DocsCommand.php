@@ -3,14 +3,15 @@
 namespace App\Spotlight;
 
 use App\Http\Controllers\DocsController;
-use App\Support\RepositoryAccess;
 use LivewireUI\Spotlight\Spotlight;
 use LivewireUI\Spotlight\SpotlightCommand;
 
 class DocsCommand extends SpotlightCommand
 {
-    public function __construct(private array $repository)
-    {
+    public function __construct(
+        private array $repository,
+        private bool $visible,
+    ) {
     }
 
     public function getId(): string
@@ -30,7 +31,7 @@ class DocsCommand extends SpotlightCommand
 
     public function shouldBeShown(): bool
     {
-        return ! RepositoryAccess::isRestricted($this->repository['name']) || RepositoryAccess::canViewRestricted();
+        return $this->visible;
     }
 
     public function execute(Spotlight $spotlight): void
