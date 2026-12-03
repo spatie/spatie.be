@@ -178,6 +178,55 @@ RUST;
         ->assertDontSee('# let setup', escape: false);
 })->with(['rust', 'rs', 'rust,no_run', 'rs,ignore']);
 
+it('highlights Go examples and preserves their source including generics and literals', function (string $language) {
+    Storage::fake('docs');
+    Storage::fake('docs-assets');
+
+    config()->set('docs.cache_store', 'array');
+    config()->set('markdown.cache_store', 'array');
+
+    $source = <<<'GO'
+package example
+
+// Query[T] should not be highlighted inside comments.
+func Find[T any](input string) ([]T, error) {
+    /* return nil, nil */
+    text := "escaped \"string\" and // not a comment"
+    raw := `<html>
+func NotCode[T any]() {}
+</html>`
+    letter := 'é'
+    quote := '\''
+    return querybuilder.For(model.Query[T](), input).Get(r)
+}
+GO;
+
+    $markdown = "```{$language}\n{$source}\n```\n";
+
+    FakeGitHubDocs::make()->branch('spatie/laravel-backup', 'main', FakeGitHubDocs::docsForVersion('v9', $markdown));
+
+    app(DocsImporter::class)->import([
+        'name' => 'laravel-backup',
+        'repository' => 'spatie/laravel-backup',
+        'branches' => ['main' => 'v9'],
+        'category' => 'Laravel',
+    ]);
+
+    $response = $this->get('/docs/laravel-backup/v9/introduction')
+        ->assertOk()
+        ->assertSee('data-lang="go"', escape: false)
+        ->assertSee('<span class="hl-keyword">func</span>', escape: false)
+        ->assertSee('<span class="hl-property">Find</span>', escape: false)
+        ->assertSee('<span class="hl-property">Query</span>[<span class="hl-type">T</span>]', escape: false)
+        ->assertSee('<span class="hl-type">any</span>', escape: false)
+        ->assertSee('<span class="hl-comment">// Query[T] should not be highlighted inside comments.</span>', escape: false)
+        ->assertSee('<span class="hl-value">`&lt;html&gt;'."\nfunc NotCode[T any]() {}\n".'&lt;/html&gt;`</span>', escape: false);
+
+    preg_match('~<pre\b[^>]*>(.*?)</pre>~s', $response->getContent(), $block);
+
+    expect(html_entity_decode(strip_tags($block[1]), ENT_QUOTES | ENT_HTML5))->toBe($source."\n");
+})->with(['go', 'golang']);
+
 it('preserves inline placeholders while highlighting recognized language prefixes', function () {
     Storage::fake('docs');
     Storage::fake('docs-assets');
