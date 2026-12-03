@@ -36,6 +36,8 @@ it('offers shareable language filters and labels the catalogue and Packagist tot
     $crawler = new Crawler($this->get('/open-source/packages')->getContent());
 
     expect($crawler->filter('#packages nav[aria-label="Filter packages by language"]')->count())->toBe(1);
+    expect($crawler->filter('#packages nav a')->each(fn (Crawler $link) => $link->text()))
+        ->toBe(['All', 'Go', 'PHP', 'Rust']);
 });
 
 it('filters by language independently of package type and sorts Rust alphabetically', function () {
@@ -59,8 +61,9 @@ it('filters by language independently of package type and sorts Rust alphabetica
 });
 
 it('ignores unknown or malformed languages', function () {
-    foreach (['Unknown', ['Rust']] as $language) {
+    foreach (['Unknown', 'JavaScript', ['Rust']] as $language) {
         $this->get('/open-source/packages?'.http_build_query(['language' => $language]))->assertOk()
+            ->assertViewHas('language', null)
             ->assertSee('php-example')
             ->assertSee('alpha-rust');
     }

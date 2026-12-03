@@ -214,7 +214,7 @@ Route::prefix('open-source')->group(function () {
             ->orderByDesc('stars')
             ->get();
 
-        $languages = $allRepositories->pluck('language')->push('Go')->filter()->unique()->sort()->values();
+        $languages = collect(['Go', 'PHP', 'Rust']);
         $language = $languages->contains(request('language')) ? request('language') : null;
 
         $allRepositoryHaystacks = $allRepositories
