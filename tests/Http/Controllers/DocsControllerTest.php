@@ -7,6 +7,65 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Tests\Docs\Support\FakeGitHubDocs;
 
+it('renders Markdown in HTML alerts without changing raw HTML or code examples', function () {
+    Storage::fake('docs');
+    Storage::fake('docs-assets');
+
+    config()->set('docs.cache_store', 'array');
+    config()->set('markdown.cache_store', 'array');
+
+    $markdown = <<<'MARKDOWN'
+<div class="alert -warning">
+Be very careful with `--only-db` and `--only-files`. The package **does not** distinguish partial backups.
+</div>
+
+<div class="alert -info">
+Read the [backup docs](/laravel-backup/v9/introduction).
+
+A second *paragraph*.
+</div>
+
+<div class="alert -warning">
+
+An already parsed **warning**.
+
+</div>
+
+<div class="alert -info">
+<p>Existing <strong>HTML</strong>.</p>
+</div>
+
+<div class="example">
+Keep **raw Markdown** untouched.
+</div>
+
+```html
+<div class="alert -warning">
+Keep **example Markdown** untouched.
+</div>
+```
+MARKDOWN;
+
+    FakeGitHubDocs::make()->branch('spatie/laravel-backup', 'main', FakeGitHubDocs::docsForVersion('v9', $markdown));
+
+    app(DocsImporter::class)->import([
+        'name' => 'laravel-backup',
+        'repository' => 'spatie/laravel-backup',
+        'branches' => ['main' => 'v9'],
+        'category' => 'Laravel',
+    ]);
+
+    $this->get('/docs/laravel-backup/v9/introduction')
+        ->assertOk()
+        ->assertSee('Be very careful with <code>--only-db</code> and <code>--only-files</code>. The package <strong>does not</strong>', escape: false)
+        ->assertSee('href="/docs/laravel-backup/v9/introduction"', escape: false)
+        ->assertSee('A second <em>paragraph</em>.', escape: false)
+        ->assertSee('An already parsed <strong>warning</strong>.', escape: false)
+        ->assertSee('<p>Existing <strong>HTML</strong>.</p>', escape: false)
+        ->assertSee('Keep **raw Markdown** untouched.')
+        ->assertSee('Keep **example Markdown** untouched.');
+});
+
 it('can load the docs', function () {
     $this
         ->get(route('docs'))
