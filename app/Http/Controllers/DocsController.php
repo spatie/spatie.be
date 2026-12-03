@@ -82,7 +82,7 @@ class DocsController
             abort(404, 'Repository not found');
         }
 
-        abort_if(is_null($repository), 404, 'Repository not found');
+        abort_if(is_null($repository) || $repository->aliases->isEmpty(), 404, 'Repository not found');
 
         if ($alias) {
             preg_match('/v\d+/', $alias, $matches);
@@ -119,6 +119,8 @@ class DocsController
             abort(404, 'Repository not found');
         }
 
+        abort_if(is_null($repository) || $repository->aliases->isEmpty(), 404, 'Repository not found');
+
         preg_match('/v\d+/', $alias, $matches);
 
         if (! count($matches)) {
@@ -128,8 +130,6 @@ class DocsController
 
             return redirect()->action([DocsController::class, 'show'], [$repository->slug, $alias, $slug]);
         }
-
-        abort_if(is_null($repository), 404, 'Repository not found');
 
         $alias = $repository->getAlias($alias);
 

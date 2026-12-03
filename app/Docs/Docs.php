@@ -39,7 +39,7 @@ class Docs
                         return $page;
                     });
 
-                if (! $index) {
+                if (! $index || $pages->isEmpty()) {
                     return null;
                 }
 
