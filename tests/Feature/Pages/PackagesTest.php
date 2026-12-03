@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Repository;
+use Symfony\Component\DomCrawler\Crawler;
 
 beforeEach(function () {
     Repository::withoutEvents(function () {
@@ -31,20 +32,30 @@ it('offers shareable language filters and labels the catalogue and Packagist tot
         ->assertSee('javascript-example')
         ->assertDontSee('staff-rust')
         ->assertDontSee('hidden-rust');
+
+    $crawler = new Crawler($this->get('/open-source/packages')->getContent());
+
+    expect($crawler->filter('#packages nav[aria-label="Filter packages by language"]')->count())->toBe(1);
 });
 
 it('filters by language independently of package type and sorts Rust alphabetically', function () {
-    $this->get('/open-source/packages?language=Rust')->assertOk()
-        ->assertSeeInOrder(['alpha-rust', 'zebra-rust'])
-        ->assertDontSee('php-example')
-        ->assertDontSee('javascript-example')
+    $response = $this->get('/open-source/packages?language=Rust')->assertOk()
+        ->assertSee('php-example')
+        ->assertSee('javascript-example')
         ->assertDontSee('staff-rust')
         ->assertDontSee('hidden-rust')
         ->assertDontSee('>Featured</h2>', false);
 
-    $this->get('/open-source/packages?language=PHP')->assertOk()
-        ->assertSee('php-example')
-        ->assertDontSee('alpha-rust');
+    $crawler = new Crawler($response->getContent());
+
+    expect($crawler->filter('#packages [data-name].flex')->extract(['data-name']))
+        ->toBe(['alpha-rust', 'zebra-rust']);
+
+    $response = $this->get('/open-source/packages?language=PHP')->assertOk();
+    $crawler = new Crawler($response->getContent());
+
+    expect($crawler->filter('#packages [data-name].flex')->extract(['data-name']))
+        ->toBe(['php-example']);
 });
 
 it('ignores unknown or malformed languages', function () {
@@ -56,18 +67,20 @@ it('ignores unknown or malformed languages', function () {
 });
 
 it('filters Go alphabetically and keeps the filter available before the first release', function () {
-    $this->get('/open-source/packages?language=Go')->assertOk()
-        ->assertSeeInOrder(['alpha-go', 'zebra-go'])
-        ->assertDontSee('php-example')
-        ->assertDontSee('alpha-rust')
-        ->assertDontSee('javascript-example');
+    $response = $this->get('/open-source/packages?language=Go')->assertOk();
+    $crawler = new Crawler($response->getContent());
+
+    expect($crawler->filter('#packages [data-name].flex')->extract(['data-name']))
+        ->toBe(['alpha-go', 'zebra-go']);
 
     Repository::where('language', 'Go')->delete();
 
-    $this->get('/open-source/packages?language=Go')->assertOk()
+    $response = $this->get('/open-source/packages?language=Go')->assertOk()
         ->assertSee('Go packages')
         ->assertSee('Our first Go packages are on their way.')
-        ->assertSee(route('open-source.packages', ['language' => 'Go']).'#packages', false)
-        ->assertDontSee('php-example')
-        ->assertDontSee('alpha-rust');
+        ->assertSee(route('open-source.packages', ['language' => 'Go']).'#packages', false);
+
+    $crawler = new Crawler($response->getContent());
+
+    expect($crawler->filter('#packages [data-name].flex')->count())->toBe(0);
 });
