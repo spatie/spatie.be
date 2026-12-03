@@ -31,7 +31,6 @@ it('registers and updates public Go packages whose docs can be imported and read
     FakeGitHubDocs::make()->branch('spatie/temporary-directory-go', 'main', FakeGitHubDocs::docsForVersion('v1', 'Create a temporary directory.'));
     $this->artisan('docs:import', ['--repo' => 'spatie/temporary-directory-go'])->assertSuccessful();
 
-    $this->get('/open-source/go')->assertOk()->assertSee('temporary-directory-go');
     $this->get('/open-source/packages?language=Go')->assertOk()->assertSee('temporary-directory-go');
     $this->get('/docs/temporary-directory-go/v1/introduction')->assertOk()->assertSee('Create a temporary directory.');
     $this->get('/docs/temporary-directory-go/v1/basic-usage/taking-backups')->assertOk()->assertSee('Run the backup command.');
@@ -73,5 +72,5 @@ it('does not expose an existing restricted repository through public registratio
     ])->assertFailed();
 
     expect(Repository::where('name', 'internal-go')->sole()->visibility)->toBe('staff');
-    $this->get('/open-source/go')->assertOk()->assertDontSee('internal-go');
+    $this->get('/open-source/packages?language=Go')->assertOk()->assertDontSee('internal-go');
 });

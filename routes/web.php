@@ -179,36 +179,6 @@ Route::prefix('bundles')->group(function () {
 
 Route::prefix('open-source')->group(function () {
     Route::view('/', 'front.pages.open-source.index')->name('open-source.index');
-    Route::get('rust', function () {
-        $repositories = \App\Models\Repository::visible()
-            ->where('language', 'Rust')
-            ->orderBy('name')
-            ->get();
-
-        $repositoryGroups = collect([
-            'Laravel Rust' => $repositories->filter(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
-            'Framework-agnostic Rust' => $repositories->reject(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
-        ]);
-
-        $documentationNames = \App\Docs\Docs::configurations()->pluck('name');
-
-        return view('front.pages.open-source.rust', compact('repositoryGroups', 'documentationNames'));
-    })->name('open-source.rust');
-    Route::get('go', function () {
-        $repositories = \App\Models\Repository::visible()
-            ->where('language', 'Go')
-            ->orderBy('name')
-            ->get();
-
-        $repositoryGroups = collect([
-            'Laravel Go' => $repositories->filter(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
-            'Framework-agnostic Go' => $repositories->reject(fn ($repository) => str_starts_with($repository->name, 'laravel-')),
-        ]);
-
-        $documentationNames = \App\Docs\Docs::configurations()->pluck('name');
-
-        return view('front.pages.open-source.go', compact('repositoryGroups', 'documentationNames'));
-    })->name('open-source.go');
     Route::get('packages', function () {
         $allRepositories = \App\Models\Repository::visible()
             ->orderByDesc('stars')

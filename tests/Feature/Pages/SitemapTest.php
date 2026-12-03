@@ -45,8 +45,6 @@ it('lists public canonical pages without exposing unpublished content or private
     expect($urls)->toContain(
         url('/'),
         route('docs'),
-        route('open-source.rust'),
-        route('open-source.go'),
         route('products.index'),
         route('legal.privacy'),
         route('blog.show', $post->slug),
@@ -56,6 +54,8 @@ it('lists public canonical pages without exposing unpublished content or private
         url('/docs/laravel-backup/v9/introduction'),
         url('/docs/laravel-backup/v9/basic-usage/taking-backups'),
     )->not->toContain(
+        url('/open-source/rust'),
+        url('/open-source/go'),
         route('blog.show', $draft->slug),
         route('blog.show', $future->slug),
         route('blog.show', $deleted->slug),
