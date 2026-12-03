@@ -217,14 +217,6 @@ Route::prefix('open-source')->group(function () {
         $languages = $allRepositories->pluck('language')->push('Go')->filter()->unique()->sort()->values();
         $language = $languages->contains(request('language')) ? request('language') : null;
 
-        if ($language) {
-            $allRepositories = $allRepositories->where('language', $language)->values();
-        }
-
-        if (in_array($language, ['Rust', 'Go'], true)) {
-            $allRepositories = $allRepositories->sortBy('name')->values();
-        }
-
         $allRepositoryHaystacks = $allRepositories
             ->map(fn ($repository) => \Illuminate\Support\Str::lower(($repository->name ?? '') . ' ' . ($repository->description ?? '')))
             ->values();

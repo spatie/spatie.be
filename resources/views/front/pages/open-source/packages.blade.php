@@ -49,19 +49,6 @@
         <x-oss-menu title="Packages">
             <x-slot:subtitle>
                 <span>We've created packages for Laravel, PHP, Rust, Go and JavaScript. Our PHP packages have been downloaded {{ ucfirst(App\Models\Repository::humanReadableDownloadCount()) }} times on Packagist!</span>
-                <nav aria-label="Filter packages by language" class="flex flex-wrap items-center gap-2 mt-8 text-base">
-                    @foreach (collect(['All'])->merge($languages) as $option)
-                        <a
-                            href="{{ route('open-source.packages', $option === 'All' ? [] : ['language' => $option]) }}#packages"
-                            @if(($language ?? 'All') === $option) aria-current="true" @endif
-                            @class([
-                                'inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-oss-gray',
-                                'bg-oss-gray text-oss-black border-oss-gray' => ($language ?? 'All') === $option,
-                                'border-oss-gray-dark text-oss-gray hover:bg-white/10' => ($language ?? 'All') !== $option,
-                            ])
-                        >{{ $option }}</a>
-                    @endforeach
-                </nav>
                 <a class="mt-10 flex items-center gap-x-6" href="#packages">
                     <svg class="w-12 h-12" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 48 48"><rect width="46" height="46" x="1" y="1" stroke="#A5A4A3" stroke-width="2" rx="23"/><path fill="#EAE8E5" d="m24 29.416.706-.707 6-6 .71-.709L30 20.584l-.707.707L24 26.584l-5.294-5.29-.706-.71L16.584 22l.706.706 6 6 .71.71Z"/></svg>
                     {{ $language ? "{$language} packages" : 'All packages' }}
@@ -188,19 +175,31 @@
             class="border-t border-oss-gray-extra-dark pt-20 pb-20 w-full relative px-7 lg:px-0 max-w-[1320px] mx-auto"
             x-data="{
                 query: '',
+                language: @js($language),
                 haystacks: @js($allRepositoryHaystacks),
+                repositoryLanguages: @js($allRepositories->pluck('language')),
+                matches(index) {
+                    return (!this.language || this.repositoryLanguages[index] === this.language)
+                        && this.haystacks[index].includes(this.query.toLowerCase());
+                },
+                selectLanguage(language) {
+                    this.language = language;
+                    const url = new URL(window.location.href);
+                    language ? url.searchParams.set('language', language) : url.searchParams.delete('language');
+                    history.replaceState(null, '', url);
+                },
                 get noMatches() {
-                    return this.query !== '' && ! this.haystacks.some(h => h.includes(this.query.toLowerCase()));
+                    return !this.haystacks.some((haystack, index) => this.matches(index));
                 },
             }"
             @keydown.window.escape="query = ''"
         >
-            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-12">
-                <h2 class="font-druk uppercase font-bold text-[50px] md:text-[96px] leading-[0.9]">{{ $language ?? 'All' }}<br>packages</h2>
+            <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-8 mb-8">
+                <h2 class="font-druk uppercase font-bold text-[50px] md:text-[96px] leading-[0.9]"><span x-text="language || 'All'">{{ $language ?? 'All' }}</span><br>packages</h2>
                 <div class="md:max-w-md w-full relative">
                     <input
                         type="search"
-                        aria-label="Filter {{ $language ?? 'all' }} packages by name or description"
+                        aria-label="Filter packages by name or description"
                         placeholder="Filter packages…"
                         autocomplete="off"
                         x-model="query"
@@ -210,18 +209,51 @@
                 </div>
             </div>
 
-            @if($language === 'Go' && $allRepositories->isEmpty())
-                <p class="py-10 text-lg text-oss-gray-dark">Our first Go packages are on their way. <a href="{{ route('open-source.go') }}" class="underline underline-offset-4">Follow the Go ports.</a></p>
+            <nav aria-label="Filter packages by language" class="flex flex-wrap items-center gap-x-1.5 gap-y-3 mb-8 text-sm">
+                @foreach (collect(['All'])->merge($languages) as $option)
+                    <a
+                        href="{{ route('open-source.packages', $option === 'All' ? [] : ['language' => $option]) }}#packages"
+                        @click="if (!$event.metaKey && !$event.ctrlKey && !$event.shiftKey && !$event.altKey) { $event.preventDefault(); selectLanguage(@js($option === 'All' ? null : $option)); }"
+                        :aria-current="(language || 'All') === @js($option) ? 'true' : null"
+                        @if(($language ?? 'All') === $option) aria-current="true" @endif
+                        @class([
+                            'relative inline-flex items-center justify-center min-h-8 min-w-[44px] px-3 py-1 rounded-full border before:absolute before:inset-x-0 before:-inset-y-[7px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-oss-gray',
+                            'bg-oss-gray text-oss-black border-oss-gray' => ($language ?? 'All') === $option,
+                            'border-oss-gray-dark text-oss-gray hover:bg-white/10' => ($language ?? 'All') !== $option,
+                        ])
+                        :class="{
+                            'bg-oss-gray text-oss-black border-oss-gray': (language || 'All') === @js($option),
+                            'border-oss-gray-dark text-oss-gray hover:bg-white/10': (language || 'All') !== @js($option),
+                        }"
+                    >{{ $option }}</a>
+                @endforeach
+            </nav>
+
+            @if(!$allRepositories->contains('language', 'Go'))
+                <p x-show="language === 'Go'" @if($language !== 'Go') style="display: none" @endif class="py-10 text-lg text-oss-gray-dark">Our first Go packages are on their way. <a href="{{ route('open-source.go') }}" class="underline underline-offset-4">Follow the Go ports.</a></p>
             @endif
 
-            <div class="lg:columns-2 lg:gap-x-12 border-t border-oss-gray-extra-dark">
-                @foreach ($allRepositories as $i => $repository)
+            <div
+                class="lg:columns-2 lg:gap-x-12 border-t border-oss-gray-extra-dark"
+                x-effect="[...$el.children]
+                    .sort((first, second) => ['Rust', 'Go'].includes(language)
+                        ? first.dataset.name.localeCompare(second.dataset.name)
+                        : first.dataset.index - second.dataset.index)
+                    .forEach(row => $el.appendChild(row))"
+            >
+                @foreach (in_array($language, ['Rust', 'Go'], true) ? $allRepositories->sortBy('name') : $allRepositories as $i => $repository)
                     <a
                         href="{{ $repository->url }}"
                         target="_blank"
                         rel="noopener"
-                        class="group items-center gap-4 py-3 -mx-3 px-3 border-b border-oss-gray-extra-dark hover:bg-white/5 transition break-inside-avoid"
-                        :class="!query || haystacks[{{ $i }}].includes(query.toLowerCase()) ? 'flex' : 'hidden'"
+                        data-name="{{ $repository->name }}"
+                        data-index="{{ $i }}"
+                        @class([
+                            'group items-center gap-4 py-3 -mx-3 px-3 border-b border-oss-gray-extra-dark hover:bg-white/5 transition break-inside-avoid',
+                            'flex' => !$language || $repository->language === $language,
+                            'hidden' => $language && $repository->language !== $language,
+                        ])
+                        :class="{ flex: matches({{ $i }}), hidden: !matches({{ $i }}) }"
                     >
                         <div class="flex-1 min-w-0">
                             <div class="leading-normal">
@@ -254,9 +286,11 @@
             <p
                 x-show="noMatches"
                 x-cloak
+                role="status"
                 class="text-center py-16 text-oss-gray-dark"
             >
-                No packages match “<span class="font-semibold text-oss-gray" x-text="query"></span>”.
+                <span x-show="query">No packages match “<span class="font-semibold text-oss-gray" x-text="query"></span>”<span x-show="language"> in <span x-text="language"></span></span>.</span>
+                <span x-show="!query && language !== 'Go'">No packages found<span x-show="language"> for <span x-text="language"></span></span>.</span>
             </p>
         </section>
     </div>
