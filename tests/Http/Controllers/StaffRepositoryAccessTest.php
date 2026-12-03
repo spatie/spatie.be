@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\GitHub\GitHubApi;
 use App\Spotlight\Spotlight;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\Docs\Support\FakeGitHubDocs;
@@ -143,6 +144,40 @@ it('never serves or generates cached og images for staff-only pages', function (
     $this->get('/og-image/abc123.jpeg')->assertNotFound();
     $this->actingAs($this->staff)->get('/og-image/abc123.jpeg')->assertNotFound();
     $this->get('/docs/internal-example/v1/introduction?ogimage')->assertNotFound();
+});
+
+it('does not add database queries for every package in Spotlight', function () {
+    DB::enableQueryLog();
+
+    Livewire::test(Spotlight::class)->assertDontSee('internal-example');
+    $initialQueryCount = count(DB::getQueryLog());
+    DB::flushQueryLog();
+
+    $extraRepositories = collect(range(1, 20))->map(fn (int $index) => [
+        'name' => "public-example-{$index}",
+        'repository' => "spatie/public-example-{$index}",
+        'branches' => ['main' => 'v1'],
+        'category' => 'Other',
+    ]);
+    config(['docs.repositories' => array_merge(config('docs.repositories'), $extraRepositories->all())]);
+
+    Livewire::test(Spotlight::class)
+        ->assertSee('public-example-20')
+        ->assertDontSee('internal-example');
+
+    expect(count(DB::getQueryLog()))->toBe($initialQueryCount);
+    DB::disableQueryLog();
+});
+
+it('rechecks Spotlight access when a public package becomes staff-only between requests', function () {
+    Repository::whereName('internal-example')->update(['visibility' => 'public']);
+
+    $spotlight = Livewire::test(Spotlight::class)->assertSee('internal-example');
+
+    Repository::whereName('internal-example')->update(['visibility' => 'staff']);
+
+    $spotlight->call('$refresh')->assertDontSee('internal-example');
+    $spotlight->call('execute', 'internal-example')->assertNotFound();
 });
 
 it('imports database-configured docs through the normal command without publishing their configuration', function () {
