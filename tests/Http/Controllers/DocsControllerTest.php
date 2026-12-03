@@ -3,9 +3,44 @@
 namespace Http\Controllers;
 
 use App\Docs\DocsImporter;
+use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Spatie\MarkdownResponse\Middleware\RewriteMarkdownUrls;
 use Tests\Docs\Support\FakeGitHubDocs;
+
+it('returns 404 for public packages without usable hosted docs', function (array $files) {
+    Storage::fake('docs');
+    config(['docs.cache_store' => 'array']);
+
+    app(Kernel::class)->prependMiddleware(RewriteMarkdownUrls::class);
+    DB::table('repositories')->insert(['name' => 'laravel-csp', 'visibility' => 'public']);
+
+    foreach ($files as $path => $contents) {
+        Storage::disk('docs')->put("laravel-csp/{$path}", $contents);
+    }
+
+    foreach ([
+        '/docs/laravel-csp',
+        '/docs/laravel-csp/v3',
+        '/docs/laravel-csp/v3/introduction',
+        '/docs/laravel-csp/introduction',
+        '/docs/laravel-csp/basic-usage/example',
+        '/docs/laravel-csp/v3/introduction.md',
+    ] as $url) {
+        $this->get($url)->assertNotFound()->assertHeaderMissing('Location');
+    }
+
+    $this->get('/docs/laravel-csp', ['Accept' => 'text/markdown'])->assertNotFound();
+})->with([
+    'no imported files' => [[]],
+    'repository metadata only' => [['_index.md' => "---\ntitle: laravel-csp\n---\n"]],
+    'version metadata without pages' => [[
+        '_index.md' => "---\ntitle: laravel-csp\n---\n",
+        'v3/_index.md' => "---\ntitle: v3\ngithubUrl: https://github.com/spatie/laravel-csp\nbranch: main\n---\n",
+    ]],
+]);
 
 it('renders Markdown in HTML alerts without changing raw HTML or code examples', function () {
     Storage::fake('docs');
