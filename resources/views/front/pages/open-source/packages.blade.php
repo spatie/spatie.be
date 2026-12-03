@@ -230,7 +230,7 @@
             </nav>
 
             @if(!$allRepositories->contains('language', 'Go'))
-                <p x-show="language === 'Go'" @if($language !== 'Go') style="display: none" @endif class="py-10 text-lg text-oss-gray-dark">Our first Go packages are on their way. <a href="{{ route('open-source.go') }}" class="underline underline-offset-4">Follow the Go ports.</a></p>
+                <p x-show="language === 'Go'" @if($language !== 'Go') style="display: none" @endif class="py-10 text-lg text-oss-gray-dark">Our first Go packages are on their way.</p>
             @endif
 
             <div
