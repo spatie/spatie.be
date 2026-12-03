@@ -7,6 +7,7 @@ use App\Docs\Docs;
 use App\Docs\DocsStorage;
 use App\Docs\DocumentationPage;
 use App\Docs\Highlighting\DiffLanguage;
+use App\Docs\Highlighting\GoLanguage;
 use App\Docs\Highlighting\JsxLanguage;
 use App\Docs\Highlighting\RustLanguage;
 use App\Models\Repository;
@@ -213,6 +214,7 @@ class DocsController
     {
         $highlighter = new Highlighter();
         $highlighter->addLanguage(new DiffLanguage());
+        $highlighter->addLanguage(new GoLanguage());
         $highlighter->addLanguage(new JsxLanguage());
         $highlighter->addLanguage(new RustLanguage());
         $highlighter->addLanguage(new TextLanguage());
