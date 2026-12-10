@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Blog\Models\BlogPost;
+use App\Enums\AdminRole;
 use App\Filament\Resources\Content\BlogPostResource\Pages\CreateBlogPost;
 use App\Filament\Resources\Content\BlogPostResource\Pages\EditBlogPost;
 use Illuminate\Http\UploadedFile;
@@ -33,8 +34,9 @@ it('serves only published posts whose publication date has arrived across blog a
     $this->get('/blog/'.$future->slug)->assertSuccessful();
 });
 
-it('edits Markdown in Filament and publishes, previews and unpublishes without stale pages', function () {
-    $this->actingAsAdmin();
+it('edits Markdown in Filament and publishes, previews and unpublishes without stale pages', function (AdminRole $role) {
+    $user = $this->actingAsAdmin();
+    $user->adminAccess()->update(['role' => $role]);
     Livewire::test(CreateBlogPost::class)->fillForm([
         'title' => 'A local draft', 'slug' => 'a-local-draft',
         'markdown' => "## Hello\n\n```blade\n{{-- inside a view --}}\n```",
@@ -59,7 +61,7 @@ it('edits Markdown in Filament and publishes, previews and unpublishes without s
     $this->get('/feeds/blog')->assertDontSee('A local draft');
     $this->app['auth']->forgetGuards();
     $this->get(route('blog.preview', $post))->assertRedirect();
-});
+})->with(AdminRole::cases());
 
 it('does not register private blog previews as OG screenshot sources', function () {
     $this->actingAsAdmin();

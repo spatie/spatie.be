@@ -12,6 +12,7 @@ use App\Domain\Shop\Models\Purchasable;
 use App\Domain\Shop\Models\Purchase;
 use App\Domain\Shop\Models\PurchaseAssignment;
 use App\Domain\Shop\Models\Referrer;
+use App\Enums\AdminRole;
 use App\Observers\UserObserver;
 use App\Services\Mailcoach\MailcoachApi;
 use App\Support\Uuid\Uuid;
@@ -179,7 +180,7 @@ class User extends Authenticatable implements FilamentUser
             return false;
         }
 
-        return $this->adminAccess()->where('email', $email)->exists();
+        return $this->adminAccess()->where('email', $email)->where('role', AdminRole::FullAccess)->exists();
     }
 
     /** @return HasOne<AdminAccess, $this> */
@@ -315,21 +316,22 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        if ($panel->getId() !== 'admin' || Impersonation::isImpersonating()) {
-            return false;
-        }
+        return $panel->getId() === 'admin' && $this->adminPanelRole() !== null;
+    }
 
+    public function adminPanelRole(): ?AdminRole
+    {
         $email = strtolower($this->email);
         $proof = session('admin_google_login');
 
-        if ($this->getKey() === null || ! str_ends_with($email, '@spatie.be') || ! is_array($proof) || blank($proof['google_id'] ?? null)) {
-            return false;
+        if (Impersonation::isImpersonating() || $this->getKey() === null || ! str_ends_with($email, '@spatie.be') || ! is_array($proof) || blank($proof['google_id'] ?? null)) {
+            return null;
         }
 
         if ($proof !== ['user_id' => $this->id, 'email' => $email, 'google_id' => $proof['google_id']]) {
-            return false;
+            return null;
         }
 
-        return AdminAccess::query()->where('email', $email)->where('google_id', $proof['google_id'])->exists();
+        return AdminAccess::query()->where('email', $email)->where('google_id', $proof['google_id'])->first()?->role;
     }
 }
