@@ -75,12 +75,21 @@ class BlogPostResource extends Resource
                 TagsInput::make('tags'),
                 MarkdownEditor::make('summary_markdown')->label('Summary')->fileAttachments(false),
                 MarkdownEditor::make('markdown')->label('Content')->required()->minHeight('500px')
-                    ->fileAttachments(fn (?BlogPost $record): bool => (bool) $record?->exists)
                     ->fileAttachmentsAcceptedFileTypes(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'])
                     ->fileAttachmentsMaxSize(12288)
-                    ->saveUploadedFileAttachmentUsing(fn (TemporaryUploadedFile $file, BlogPost $record) => app(AddBlogMediaAction::class)->execute($record, $file)->getUrl())
-                    ->getFileAttachmentUrlUsing(fn (string $file): string => $file)
-                    ->helperText('Save a draft before uploading images. Saving a published post changes it immediately. Uploaded files are public, including draft attachments.'),
+                    ->saveUploadedFileAttachmentUsing(function (TemporaryUploadedFile $file, ?BlogPost $record, $livewire): string {
+                        if ($record) {
+                            return app(AddBlogMediaAction::class)->execute($record, $file)->getUrl();
+                        }
+
+                        // The editor detects images by URL extension, but temporary filenames end in .bin.
+                        $url = $file->temporaryUrl().'#image.'.$file->guessExtension();
+                        $livewire->pendingImages[$url] = $file;
+
+                        return $url;
+                    })
+                    ->getFileAttachmentUrlUsing(fn (?string $file): ?string => $file)
+                    ->helperText('You can upload images before saving. Images on new posts are temporary until you save. Saving a published post changes it immediately. Saved uploads are public, including draft attachments.'),
             ]),
             Section::make('Media')->visible(fn (?BlogPost $record): bool => (bool) $record?->exists)->schema([
                 static::upload('header')->label('Header image')->image(),

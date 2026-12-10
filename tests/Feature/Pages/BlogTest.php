@@ -128,6 +128,68 @@ it('stores a header on the media disk and serves it with responsive sources', fu
     expect($post->media()->count())->toBe(2);
 });
 
+it('lets writers upload images before creating a draft and keeps them through validation', function () {
+    Storage::fake('medialibrary');
+    $user = $this->actingAsAdmin();
+    $user->adminAccess()->update(['role' => AdminRole::Writer]);
+    $page = Livewire::test(CreateBlogPost::class);
+    $urls = [];
+
+    ob_start();
+    imageavif(imagecreatetruecolor(32, 16));
+    $avif = UploadedFile::fake()->createWithContent('diagram.avif', ob_get_clean());
+
+    foreach ([UploadedFile::fake()->image('cover.png', 120, 60), $avif, UploadedFile::fake()->image('removed.jpg')] as $file) {
+        $page->set('componentFileAttachments.data.markdown', $file)
+            ->call('callSchemaComponentMethod', 'form.markdown', 'saveUploadedFileAttachmentAndGetUrl')
+            ->assertReturned(fn ($url) => is_string($url) && str_contains($url, 'signature=') && str_ends_with($url, '.'.$file->guessExtension()));
+        $urls[] = $page->effects['returns'][0];
+    }
+
+    expect(BlogPost::count())->toBe(0);
+    expect(Storage::disk('medialibrary')->allFiles())->toBeEmpty();
+
+    $page->fillForm([
+        'title' => 'Images before saving', 'slug' => 'all', 'published' => false,
+        'markdown' => "![Cover]({$urls[0]})\n\n![Diagram]({$urls[1]})",
+    ])->call('create')->assertHasFormErrors(['slug']);
+    expect(BlogPost::count())->toBe(0);
+
+    $page->fillForm(['slug' => 'images-before-saving'])->call('create')->assertHasNoFormErrors();
+    $post = BlogPost::query()->sole();
+    $media = $post->getMedia('attachments');
+
+    expect($post->published)->toBeFalse();
+    expect($media)->toHaveCount(2);
+    expect($media->pluck('mime_type')->all())->toBe(['image/png', 'image/avif']);
+    expect($post->markdown)->toBe("![Cover]({$media[0]->getUrl()})\n\n![Diagram]({$media[1]->getUrl()})");
+    expect($post->html)->not->toContain('signature=');
+
+    foreach ($media as $image) {
+        Storage::disk('medialibrary')->assertExists($image->getPathRelativeToRoot());
+    }
+
+    $this->get(route('blog.preview', $post))->assertOk()->assertSee($media[0]->getUrl())->assertSee($media[1]->getUrl());
+    $this->get(route('blog.show', $post->slug))->assertNotFound();
+});
+
+it('rejects invalid images before creating a draft', function (string $kind) {
+    Storage::fake('medialibrary');
+    $user = $this->actingAsAdmin();
+    $user->adminAccess()->update(['role' => AdminRole::Writer]);
+    $file = $kind === 'oversized'
+        ? UploadedFile::fake()->image('large.png')->size(12289)
+        : UploadedFile::fake()->createWithContent('unsafe.svg', '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+
+    Livewire::test(CreateBlogPost::class)
+        ->set('componentFileAttachments.data.markdown', $file)
+        ->call('callSchemaComponentMethod', 'form.markdown', 'saveUploadedFileAttachmentAndGetUrl')
+        ->assertReturned(null);
+
+    expect(BlogPost::count())->toBe(0);
+    expect(Storage::disk('medialibrary')->allFiles())->toBeEmpty();
+})->with(['oversized', 'unsupported']);
+
 it('rejects reserved blog routes in the editor', function (string $slug) {
     $this->actingAsAdmin();
     Livewire::test(CreateBlogPost::class)->fillForm([
