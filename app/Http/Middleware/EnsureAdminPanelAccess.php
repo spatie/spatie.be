@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\AdminRole;
+use App\Filament\Resources\Content\BlogPostResource;
 use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Http\Request;
@@ -18,6 +20,12 @@ class EnsureAdminPanelAccess
             abort_if($request->expectsJson(), 403);
 
             return redirect()->route('filament.admin.auth.login');
+        }
+
+        if ($request->routeIs('filament.admin.pages.dashboard') && Auth::user()->adminPanelRole() === AdminRole::Writer) {
+            abort_if($request->expectsJson(), 403);
+
+            return redirect(BlogPostResource::getUrl());
         }
 
         return $next($request);

@@ -3,11 +3,14 @@
 use App\Actions\UnsubscribeUserFromNewsletterAction;
 use App\Domain\Blog\Models\BlogPost;
 use App\Domain\Shop\Actions\RestoreRepositoryAccessAction;
+use App\Enums\AdminRole;
 use App\Filament\Resources\AdminAccessResource\Pages\ManageAdminAccess;
+use App\Filament\Resources\Content\BlogPostResource;
 use App\Models\AdminAccess;
 use App\Models\Member;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Laravel\Socialite\Facades\Socialite;
@@ -49,6 +52,48 @@ it('does not grant staff privileges when registering an approved email address',
     expect(Auth::user()->isSpatieMember())->toBeFalse();
     $this->getJson('/api/members')->assertUnauthorized();
 });
+
+it('denies regular users every admin resource even with Google session proof', function (string $email, bool $googleProof) {
+    $user = User::factory()->create(['email' => $email]);
+    $this->actingAs($user);
+
+    if ($googleProof) {
+        $this->withSession(['admin_google_login' => [
+            'user_id' => $user->id, 'email' => $email, 'google_id' => 'regular-google-id',
+        ]]);
+    }
+
+    expect($user->canAccessPanel(Filament::getPanel('admin')))->toBeFalse();
+    $this->get('/admin')->assertRedirect(route('filament.admin.auth.login'));
+
+    foreach (Filament::getPanel('admin')->getResources() as $resource) {
+        foreach (array_intersect(['index', 'create'], array_keys($resource::getPages())) as $page) {
+            $this->get($resource::getUrl($page))->assertRedirect(route('filament.admin.auth.login'));
+        }
+    }
+
+    $this->getJson(BlogPostResource::getUrl())->assertForbidden();
+    $this->get('/admin/login')->assertOk()->assertSee('Continue with Google');
+    expect(AdminAccess::count())->toBe(0);
+})->with(['customer@example.com', 'unapproved@spatie.be'])->with([false, true]);
+
+it('rejects Google admin sign-in for existing regular users without approving them', function (string $email) {
+    $user = User::factory()->create(['email' => $email]);
+    $identity = (new GoogleUser())->setRaw(['email_verified' => true])->map([
+        'id' => 'regular-google-id', 'email' => $email, 'name' => $user->name,
+    ]);
+    Socialite::shouldReceive('buildProvider')->with(GoogleProvider::class, config('services.google'))->andReturnSelf();
+    Socialite::shouldReceive('user')->once()->andReturn($identity);
+
+    $this->actingAs($user)->get(route('filament.admin.auth.google.callback'))
+        ->assertRedirect(route('filament.admin.auth.login'))
+        ->assertSessionHasErrors('google')->assertSessionMissing('admin_google_login');
+
+    $this->assertAuthenticatedAs($user);
+    $this->get('/admin')->assertRedirect(route('filament.admin.auth.login'));
+    expect(AdminAccess::count())->toBe(0);
+    expect(User::count())->toBe(1);
+})->with(['customer@example.com', 'unapproved@spatie.be']);
 
 it('does not grant staff privileges through a customer profile email change', function () {
     AdminAccess::create(['email' => 'pending@spatie.be']);
@@ -162,9 +207,9 @@ it('starts stateful Google OAuth with an account chooser and domain hint', funct
     expect($query['state'])->not->toBeEmpty();
 });
 
-it('authenticates only approved verified Google identities and binds the session', function (bool $existing) {
+it('authenticates only approved verified Google identities and binds the session', function (bool $existing, AdminRole $role) {
     $user = $existing ? User::factory()->create(['email' => 'Approved@spatie.be']) : null;
-    $access = AdminAccess::create(['email' => 'approved@spatie.be', 'user_id' => $user?->id]);
+    $access = AdminAccess::create(['email' => 'approved@spatie.be', 'user_id' => $user?->id, 'role' => $role]);
     $identity = (new GoogleUser())->setRaw(['email_verified' => true])->map([
         'id' => 'google-subject', 'email' => 'APPROVED@spatie.be', 'name' => 'Approved Staff',
     ]);
@@ -181,9 +226,11 @@ it('authenticates only approved verified Google identities and binds the session
     expect($access->refresh()->google_id)->toBe('google-subject');
     expect($access->user_id)->toBe(Auth::id());
     expect(User::count())->toBe(1);
-    expect(Auth::user()->isAdmin())->toBeTrue();
-    $this->get(route('filament.admin.resources.admin-accesses.index'))->assertOk();
-})->with([false, true]);
+    expect(Auth::user()->isAdmin())->toBe($role === AdminRole::FullAccess);
+    $this->get(BlogPostResource::getUrl())->assertOk();
+    $response = $this->get(route('filament.admin.resources.admin-accesses.index'));
+    $role === AdminRole::FullAccess ? $response->assertOk() : $response->assertForbidden();
+})->with([false, true])->with(AdminRole::cases());
 
 it('rejects unapproved, external and unverified Google identities without creating accounts', function (string $email, mixed $verified, string $googleId, ?string $approved, ?string $linked) {
     if ($approved) {
