@@ -143,9 +143,10 @@ class BlogPostResource extends Resource
             TextColumn::make('title')->searchable()->sortable(),
             IconColumn::make('published')->boolean(),
             TextColumn::make('published_at')->dateTime()->sortable(),
+            TextColumn::make('updated_at')->dateTime()->sortable(),
         ])->filters([TernaryFilter::make('published')])
             ->recordActions([EditAction::make()])
-            ->defaultSort('published_at', 'desc');
+            ->defaultSort('updated_at', 'desc');
     }
 
     public static function getPages(): array
