@@ -34,6 +34,10 @@ it('serves only published posts whose publication date has arrived across blog a
     $this->get('/blog/'.$future->slug)->assertSuccessful();
 });
 
+it('returns 404 for blog slugs without a post slug', function (string $slug) {
+    $this->get("/blog/{$slug}")->assertNotFound();
+})->with(['123', '123-', '123-%7Bslug%7D']);
+
 it('edits Markdown in Filament and publishes, previews and unpublishes without stale pages', function (AdminRole $role) {
     $user = $this->actingAsAdmin();
     $user->adminAccess()->update(['role' => $role]);

@@ -96,7 +96,8 @@ Route::get('admin/blog-preview/{post}', [BlogController::class, 'preview'])
 Route::get('blog', [BlogController::class, 'index'])->name('blog');
 Route::get('blog/all', [BlogController::class, 'all'])->name('blog.all');
 Route::get('blog/authors/{slug}', [BlogController::class, 'author'])->name('blog.author');
-Route::get('blog/{slug}', [BlogController::class, 'detail'])->middleware(ProvideMarkdownLinks::class)->name('blog.show');
+// Blog and docs slugs exclude braces: their controllers redirect with them, and route URL generation reads braces as placeholders.
+Route::get('blog/{slug}', [BlogController::class, 'detail'])->where('slug', '[^/{}]+')->middleware(ProvideMarkdownLinks::class)->name('blog.show');
 Route::get('team-products', ExternalFeedItemsController::class)->name('external-feed-items');
 
 Route::redirect('/docs/products/ray', '/docs/ray');
@@ -274,7 +275,7 @@ Route::redirect(
 )->where('slug', '.*');
 
 Route::get('/docs', [DocsController::class, 'index'])->name('docs');
-Route::get('/docs/{repository}/{alias?}', [DocsController::class, 'repository']);
+Route::get('/docs/{repository}/{alias?}', [DocsController::class, 'repository'])->where('alias', '[^/{}]+');
 Route::get('/docs/{repository}/{alias}/llms.txt', [LlmsTxtController::class, 'show']);
 Route::get('/docs/{repository}/{alias}/{path}', DocsAssetController::class)
     ->where('path', '.*\\.(png|jpe?g|gif|svg|webp|avif|ico|PNG|JPE?G|GIF|SVG|WEBP)')
@@ -283,7 +284,7 @@ Route::get('/docs/{repository}/{alias}/{path}', DocsAssetController::class)
         ShareErrorsFromSession::class,
         RenderOgImageMiddleware::class,
     ]);
-Route::get('/docs/{repository}/{alias}/{slug}', [DocsController::class, 'show'])->where('slug', '.*')->middleware([ProvideMarkdownLinks::class, ProvideMarkdownResponse::class]);
+Route::get('/docs/{repository}/{alias}/{slug}', [DocsController::class, 'show'])->where('alias', '[^/{}]+')->where('slug', '[^{}]*')->middleware([ProvideMarkdownLinks::class, ProvideMarkdownResponse::class]);
 
 Route::view('/newsletter', 'front.pages.newsletter.index')->name('newsletter');
 Route::permanentRedirect('/newsletter/{path}', '/newsletters/{path}')->where('path', '.+');

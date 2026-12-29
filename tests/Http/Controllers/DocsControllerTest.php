@@ -390,6 +390,30 @@ it('shows a docs page while only loading the docs of its repository', function (
     expect(Cache::store('array')->has('docs.pages.laravel-medialibrary'))->toBeFalse();
 });
 
+it('returns 404 for docs URLs containing route placeholders', function () {
+    Storage::fake('docs');
+    Storage::fake('docs-assets');
+
+    config()->set('docs.cache_store', 'array');
+
+    FakeGitHubDocs::make()->branch('spatie/laravel-backup', 'main', FakeGitHubDocs::docsForVersion('v9'));
+
+    app(DocsImporter::class)->import([
+        'name' => 'laravel-backup',
+        'repository' => 'spatie/laravel-backup',
+        'branches' => ['main' => 'v9'],
+        'category' => 'Laravel',
+    ]);
+
+    foreach ([
+        '/docs/laravel-backup/{alias}',
+        '/docs/laravel-backup/v%7Bmajor%7D/introduction',
+        '/docs/laravel-backup/v99/{slug}',
+    ] as $url) {
+        $this->get($url)->assertNotFound();
+    }
+});
+
 it('handles a markdown head request for a docs page', function () {
     Storage::fake('docs');
     Storage::fake('docs-assets');
