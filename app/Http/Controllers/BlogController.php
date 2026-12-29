@@ -59,8 +59,9 @@ class BlogController
         $post = self::getPost($slug);
 
         $parts = explode('-', $slug);
+        $unprefixedSlug = implode('-', array_slice($parts, 1));
 
-        if (! $post && is_numeric($parts[0]) && $unprefixedSlug = implode('-', array_slice($parts, 1))) {
+        if (! $post && is_numeric($parts[0]) && $unprefixedSlug !== '') {
             return redirect(action([self::class, 'detail'], $unprefixedSlug), 301);
         }
 

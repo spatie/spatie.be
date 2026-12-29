@@ -28,13 +28,15 @@ it('serves only published posts whose publication date has arrived across blog a
     $this->get('/blog/'.$draft->slug)->assertNotFound();
     $this->get('/blog/'.$future->slug)->assertNotFound();
     $this->get('/blog/123-'.$visible->slug)->assertRedirect('/blog/'.$visible->slug)->assertStatus(301);
-    $this->get('/blog/+1234567890')->assertNotFound();
-    $this->get('/blog/123-')->assertNotFound();
     $this->get('/feeds/blog')->assertSee('<id>'.url($visible->slug).'</id>', false);
 
     $this->travel(1)->seconds();
     $this->get('/blog/'.$future->slug)->assertSuccessful();
 });
+
+it('returns 404 for blog slugs without a post slug', function (string $slug) {
+    $this->get("/blog/{$slug}")->assertNotFound();
+})->with(['123', '123-', '123-%7Bslug%7D']);
 
 it('edits Markdown in Filament and publishes, previews and unpublishes without stale pages', function (AdminRole $role) {
     $user = $this->actingAsAdmin();
