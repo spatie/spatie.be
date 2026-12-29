@@ -274,7 +274,8 @@ Route::redirect(
 )->where('slug', '.*');
 
 Route::get('/docs', [DocsController::class, 'index'])->name('docs');
-Route::get('/docs/{repository}/{alias?}', [DocsController::class, 'repository']);
+// Braces are read as route placeholders when the controllers redirect, so these URLs can't exist.
+Route::get('/docs/{repository}/{alias?}', [DocsController::class, 'repository'])->where('alias', '[^/{}]+');
 Route::get('/docs/{repository}/{alias}/llms.txt', [LlmsTxtController::class, 'show']);
 Route::get('/docs/{repository}/{alias}/{path}', DocsAssetController::class)
     ->where('path', '.*\\.(png|jpe?g|gif|svg|webp|avif|ico|PNG|JPE?G|GIF|SVG|WEBP)')
@@ -283,7 +284,7 @@ Route::get('/docs/{repository}/{alias}/{path}', DocsAssetController::class)
         ShareErrorsFromSession::class,
         RenderOgImageMiddleware::class,
     ]);
-Route::get('/docs/{repository}/{alias}/{slug}', [DocsController::class, 'show'])->where('slug', '.*')->middleware([ProvideMarkdownLinks::class, ProvideMarkdownResponse::class]);
+Route::get('/docs/{repository}/{alias}/{slug}', [DocsController::class, 'show'])->where(['alias' => '[^/{}]+', 'slug' => '[^{}]*'])->middleware([ProvideMarkdownLinks::class, ProvideMarkdownResponse::class]);
 
 Route::view('/newsletter', 'front.pages.newsletter.index')->name('newsletter');
 Route::permanentRedirect('/newsletter/{path}', '/newsletters/{path}')->where('path', '.+');

@@ -28,6 +28,8 @@ it('serves only published posts whose publication date has arrived across blog a
     $this->get('/blog/'.$draft->slug)->assertNotFound();
     $this->get('/blog/'.$future->slug)->assertNotFound();
     $this->get('/blog/123-'.$visible->slug)->assertRedirect('/blog/'.$visible->slug)->assertStatus(301);
+    $this->get('/blog/+1234567890')->assertNotFound();
+    $this->get('/blog/123-')->assertNotFound();
     $this->get('/feeds/blog')->assertSee('<id>'.url($visible->slug).'</id>', false);
 
     $this->travel(1)->seconds();

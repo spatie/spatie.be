@@ -379,6 +379,15 @@ it('shows a docs page while only loading the docs of its repository', function (
         'category' => 'Laravel',
     ]);
 
+    foreach ([
+        '/docs/laravel-backup/{alias}',
+        '/docs/laravel-backup/v%7Bmajor%7D/introduction',
+        '/docs/laravel-backup/v99/{slug}',
+        '/docs/laravel-backup/v9/basic-usage/{slug}',
+    ] as $url) {
+        $this->get($url)->assertNotFound();
+    }
+
     $this
         ->get('/docs/laravel-backup/v9/basic-usage/taking-backups')
         ->assertOk()
