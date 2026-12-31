@@ -84,7 +84,7 @@
         "symfony/postmark-mailer": "^7.0",
         "symfony/yaml": "^8.0",
         "tempest/highlight": "^2.0",
-        "torann/geoip": "dev-l13-compatibility as 3.0.9",
+        "torann/geoip": "^3.0.11",
         "wire-elements/spotlight": "dev-l13-compatibility as 2.0.3"
     },
     "require-dev": {
@@ -153,10 +153,6 @@
         {
             "type": "vcs",
             "url": "https://github.com/laravel-shift/laravel-trend"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/freekmurze/laravel-geoip"
         }
     ],
     "minimum-stability": "dev",
