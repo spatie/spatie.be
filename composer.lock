@@ -18294,12 +18294,12 @@
             "version": "dev-l13-compatibility",
             "source": {
                 "type": "git",
-                "url": "https://github.com/freekmurze/laravel-geoip.git",
+                "url": "https://github.com/Torann/laravel-geoip.git",
                 "reference": "8753e12bbff7c067e2498547911f9155675fd437"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/freekmurze/laravel-geoip/zipball/8753e12bbff7c067e2498547911f9155675fd437",
+                "url": "https://api.github.com/repos/Torann/laravel-geoip/zipball/8753e12bbff7c067e2498547911f9155675fd437",
                 "reference": "8753e12bbff7c067e2498547911f9155675fd437",
                 "shasum": ""
             },
